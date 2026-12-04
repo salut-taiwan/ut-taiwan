@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from 'react';
 import Link from 'next/link';
-import { api, type BankOption, type RegistrationConfig } from '@/lib/api';
+import { api, ApiResponseError, type BankOption, type RegistrationConfig } from '@/lib/api';
 import type { ProgramDTO } from '@/types';
 import Input from '@/components/ui/Input';
 import { normalizeTaiwanPhone, normalizeAlmamaterSize } from '@/lib/registration';
@@ -33,10 +33,11 @@ export default function RegisterPage() {
   const [ntdBanks, setNtdBanks] = useState<BankOption[] | null>(null);
   const [idrBanks, setIdrBanks] = useState<BankOption[] | null>(null);
   const [error, setError] = useState('');
-  const [success, setSuccess] = useState(false);
+  const [success, setSuccess] = useState<'registered' | 'recovered' | null>(null);
   const [loading, setLoading] = useState(false);
   const [registrationConfig, setRegistrationConfig] = useState<RegistrationConfig | null>(null);
   const [formLoading, setFormLoading] = useState(true);
+  const [registrationReference, setRegistrationReference] = useState('');
 
   const formReady = Boolean(registrationConfig && programs?.length && (ntdBanks?.length || idrBanks?.length));
 
@@ -49,6 +50,7 @@ export default function RegisterPage() {
       api.config.getBanks('IDR'),
     ]);
     const fields = config.status === 'fulfilled' ? config.value : null;
+    setRegistrationReference(config.status === 'rejected' && config.reason instanceof ApiResponseError ? config.reason.reference ?? '' : '');
     setRegistrationConfig(fields?.profile_fields_version === 1 && fields.required_fields?.includes('phone_taiwan')
       && fields.required_fields?.includes('almamater_size') ? fields : null);
     setPrograms(programs.status === 'fulfilled' ? programs.value : null);
@@ -97,7 +99,7 @@ export default function RegisterPage() {
     }
     setLoading(true);
     try {
-      await api.auth.register({
+      const result = await api.auth.register({
         email: form.email,
         password: form.password,
         name: form.name,
@@ -121,7 +123,7 @@ export default function RegisterPage() {
         bank_idr_name: bankIdrName,
         bank_idr_account: bankIdrAccount || undefined,
       });
-      setSuccess(true);
+      setSuccess(result?.recovered ? 'recovered' : 'registered');
     } catch (err: unknown) {
       setError(err instanceof Error && !(err instanceof TypeError)
         ? err.message
@@ -140,9 +142,13 @@ export default function RegisterPage() {
               <path strokeLinecap="round" strokeLinejoin="round" d="M3 8l7.89 5.26a2 2 0 002.22 0L21 8M5 19h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v10a2 2 0 002 2z" />
             </svg>
           </div>
-          <h2 className="text-2xl font-bold text-[var(--foreground)] mb-2">Cek Email Anda</h2>
+          <h2 className="text-2xl font-bold text-[var(--foreground)] mb-2">
+            {success === 'recovered' ? 'Akun berhasil dipulihkan' : 'Cek Email Anda'}
+          </h2>
           <p className="text-[var(--text-body)] mb-6">
-            Link verifikasi telah dikirim ke <strong>{form.email}</strong>. Silakan klik link tersebut untuk mengaktifkan akun Anda.
+            {success === 'recovered'
+              ? 'Silakan masuk menggunakan email atau NIM dan kata sandi Anda.'
+              : <>Link verifikasi telah dikirim ke <strong>{form.email}</strong>. Silakan klik link tersebut untuk mengaktifkan akun Anda.</>}
           </p>
           <Link href="/login" className="text-indigo-600 hover:text-indigo-700 text-sm font-medium transition-colors">Kembali ke Halaman Masuk</Link>
         </div>
@@ -178,6 +184,7 @@ export default function RegisterPage() {
             {!formLoading && (!formReady || !ntdBanks?.length || !idrBanks?.length) && (
               <div role="status" className="mb-4 rounded-xl border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-900">
                 {!registrationConfig && <p>Pendaftaran sedang diperbarui. Silakan coba lagi atau hubungi admin SALUT Taiwan.</p>}
+                {registrationReference && <p>Kode laporan untuk admin: <strong>{registrationReference}</strong></p>}
                 {!programs?.length && <p>Daftar program studi belum dapat dimuat.</p>}
                 {!ntdBanks?.length && <p>Daftar bank Taiwan belum dapat dimuat.</p>}
                 {!idrBanks?.length && <p>Daftar bank Indonesia belum dapat dimuat.</p>}
@@ -188,7 +195,7 @@ export default function RegisterPage() {
             <form onSubmit={handleSubmit} className="space-y-4">
               <Input label="Nama Lengkap *" name="name" value={form.name} onChange={handleChange} required placeholder="Nama lengkap sesuai KTP" />
               <Input label="Email *" name="email" type="email" value={form.email} onChange={handleChange} required placeholder="email@example.com" />
-              <Input label="NIM *" name="nim" value={form.nim} onChange={handleChange} required placeholder="Nomor Induk Mahasiswa UT" />
+              <Input label="NIM *" name="nim" maxLength={20} value={form.nim} onChange={handleChange} required placeholder="Nomor Induk Mahasiswa UT" />
               <Input
                 label="Nomor WhatsApp Aktif *"
                 name="phone"
@@ -268,7 +275,7 @@ export default function RegisterPage() {
                     <Input label="號 *" name="address_zh_number" value={form.address_zh_number} onChange={handleChange} required placeholder="7號" />
                     <Input label="樓/室 (選填)" name="address_zh_floor" value={form.address_zh_floor} onChange={handleChange} placeholder="3樓" />
                   </div>
-                  <Input label="郵遞區號 *" name="postal_code" value={form.postal_code} onChange={handleChange} required placeholder="106" />
+                  <Input label="郵遞區號 *" name="postal_code" maxLength={10} value={form.postal_code} onChange={handleChange} required placeholder="106" />
                 </div>
               </SectionBox>
 

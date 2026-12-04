@@ -129,6 +129,15 @@ describe('submitting it', () => {
     ).toBeInTheDocument();
   });
 
+  test('a recovered profile directs the student to sign in', async () => {
+    await show();
+    server.use(http.post(url('/auth/register'), () => HttpResponse.json({ recovered: true })));
+    await fillForm();
+    await userEvent.click(screen.getByRole('button', { name: /Daftar/ }));
+    expect(await screen.findByRole('heading', { name: 'Akun berhasil dipulihkan' })).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: 'Kembali ke Halaman Masuk' })).toHaveAttribute('href', '/login');
+  });
+
   test('a rejected registration says why and keeps the form', async () => {
     await show();
     server.use(
@@ -294,6 +303,16 @@ describe('Taiwan contact and free-text almamater size', () => {
     server.use(http.get(url('/config/registration'), () => HttpResponse.json({}, { status: 404 })));
     await show();
     expect(await screen.findByRole('status')).toHaveTextContent(/Pendaftaran sedang diperbarui/);
+    expect(screen.getByRole('button', { name: 'Daftar Sekarang' })).toBeDisabled();
+  });
+
+  test('a database outage displays the support reference without submitting the form', async () => {
+    server.use(http.get(url('/config/registration'), () => HttpResponse.json({
+      error: 'Pendaftaran sementara belum dapat diproses.', code: 'REGISTRATION_STORAGE_UNAVAILABLE',
+      reference: 'f61c6a58-3c3c-4037-9d84-d1fe72f1f089',
+    }, { status: 503 })));
+    await show();
+    expect(await screen.findByRole('status')).toHaveTextContent('f61c6a58-3c3c-4037-9d84-d1fe72f1f089');
     expect(screen.getByRole('button', { name: 'Daftar Sekarang' })).toBeDisabled();
   });
 
