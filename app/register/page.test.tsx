@@ -11,11 +11,12 @@ const programs = [{ id: 'pr-1', code: 'S1SI', name: 'Sistem Informasi', faculty_
 const ntdBanks = [{ code: '822', name: 'CTBC Bank', display_label: '822 - CTBC Bank' }];
 const idrBanks = [{ code: 'BCA', name: 'Bank Central Asia', display_label: 'BCA - Bank Central Asia' }];
 
-async function show() {
+async function show({ ntdAvailable = true } = {}) {
   server.use(
     http.get(url('/catalog/programs'), () => HttpResponse.json(programs)),
     http.get(url('/config/banks'), ({ request }) => {
       const currency = new URL(request.url).searchParams.get('currency');
+      if (currency === 'NTD' && !ntdAvailable) return HttpResponse.error();
       return HttpResponse.json({
         currency,
         banks: currency === 'NTD' ? ntdBanks : idrBanks,
@@ -27,7 +28,7 @@ async function show() {
 }
 
 /** Fills every field the browser marks required, by input name. */
-async function fillForm() {
+async function fillForm(currency: 'NTD' | 'IDR' | null = 'NTD') {
   const values: Record<string, string> = {
     name: 'Budi Santoso',
     email: 'budi@example.com',
@@ -56,6 +57,14 @@ async function fillForm() {
     if (select && select.options.length > 1) {
       await userEvent.selectOptions(select, select.options[1].value);
     }
+  }
+  if (currency === 'NTD') {
+    await userEvent.selectOptions(screen.getByLabelText('Bank', { selector: '#register-bank-ntd' }), '822');
+    await userEvent.type(screen.getByPlaceholderText('Nomor rekening NTD'), '0012345678');
+  }
+  if (currency === 'IDR') {
+    await userEvent.selectOptions(screen.getByLabelText('Bank', { selector: '#register-bank-idr' }), 'BCA');
+    await userEvent.type(screen.getByPlaceholderText('Nomor rekening IDR'), '0012345678');
   }
 }
 
@@ -87,14 +96,23 @@ describe('the registration form', () => {
     expect(screen.getByRole('option', { name: /Bank Central Asia/ })).toBeInTheDocument();
   });
 
-  test('a page that cannot reach the catalogue still renders', async () => {
+  test('a catalogue failure is explained and can be retried without losing entered data', async () => {
     server.use(
       http.get(url('/catalog/programs'), () => HttpResponse.error()),
       http.get(url('/config/banks'), () => HttpResponse.error()),
     );
     renderPage(<RegisterPage />);
 
-    expect(await screen.findByRole('heading', { name: 'Daftar Akun' })).toBeInTheDocument();
+    expect(await screen.findByRole('status')).toHaveTextContent('Daftar program studi belum dapat dimuat.');
+    expect(screen.getByRole('button', { name: 'Daftar Sekarang' })).toBeDisabled();
+    await userEvent.type(screen.getByLabelText(/Nama Lengkap/), 'Nama Dipertahankan');
+    server.use(
+      http.get(url('/catalog/programs'), () => HttpResponse.json(programs)),
+      http.get(url('/config/banks'), () => HttpResponse.json({ banks: idrBanks })),
+    );
+    await userEvent.click(screen.getByRole('button', { name: 'Coba lagi' }));
+    expect(await screen.findByRole('option', { name: /Sistem Informasi/ })).toBeInTheDocument();
+    expect(screen.getByLabelText(/Nama Lengkap/)).toHaveValue('Nama Dipertahankan');
   });
 });
 
@@ -169,8 +187,7 @@ describe('submitting it', () => {
   });
 
   test('an empty optional bank field is omitted rather than sent blank', async () => {
-    // config/banks.js refuses an empty code; sending "" would fail a
-    // registration that gave no bank details at all.
+    // One complete bank account is required; the other currency is optional.
     let body: Record<string, unknown> | undefined;
     await show();
     server.use(
@@ -184,8 +201,34 @@ describe('submitting it', () => {
     await userEvent.click(screen.getByRole('button', { name: /Daftar/ }));
 
     await waitFor(() => expect(body).toBeDefined());
-    expect(body!.bank_ntd_code).toBeUndefined();
-    expect(body!.bank_idr_account).toBeUndefined();
+    expect(body).toMatchObject({ bank_ntd_code: '822', bank_ntd_account: '0012345678' });
+    expect(body).not.toHaveProperty('bank_idr_account');
+  });
+
+  test('an IDR account alone is sufficient even when the NTD list cannot load', async () => {
+    let body: Record<string, unknown> | undefined;
+    await show({ ntdAvailable: false });
+    server.use(
+      http.post(url('/auth/register'), async ({ request }) => {
+        body = await request.json() as Record<string, unknown>;
+        return HttpResponse.json({ message: 'ok' });
+      }),
+    );
+    expect(await screen.findByRole('status')).toHaveTextContent('Daftar bank Taiwan belum dapat dimuat.');
+    await fillForm('IDR');
+    await userEvent.click(screen.getByRole('button', { name: 'Daftar Sekarang' }));
+    await waitFor(() => expect(body).toMatchObject({ bank_idr_name: 'BCA', bank_idr_account: '0012345678' }));
+    expect(body).not.toHaveProperty('bank_ntd_code');
+  });
+
+  test('a missing bank account is explained before submitting to the backend', async () => {
+    let sent = false;
+    await show();
+    server.use(http.post(url('/auth/register'), () => { sent = true; return HttpResponse.json({}); }));
+    await fillForm(null);
+    await userEvent.click(screen.getByRole('button', { name: 'Daftar Sekarang' }));
+    expect(await screen.findByRole('alert')).toHaveTextContent(/pilih bank dan isi nomor rekening/i);
+    expect(sent).toBe(false);
   });
 });
 

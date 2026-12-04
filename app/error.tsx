@@ -2,6 +2,7 @@
 
 import { useEffect } from 'react';
 import Link from 'next/link';
+import { SALUT_ADMIN_WHATSAPP_URL } from '@/lib/salutContacts';
 
 /**
  * The error boundary for the app. Without one, an uncaught render error shows
@@ -74,7 +75,7 @@ export default function Error({
 
       <p className="mt-4 text-sm text-[var(--text-body)]">
         <a
-          href="https://wa.me/886936501760"
+          href={SALUT_ADMIN_WHATSAPP_URL}
           target="_blank"
           rel="noopener noreferrer"
           className="font-medium text-indigo-600 hover:underline"

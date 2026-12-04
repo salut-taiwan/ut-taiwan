@@ -10,6 +10,7 @@ import { CartProvider } from "@/lib/cart";
 import { ToastProvider } from "@/components/ui/Toast";
 import SessionExpiryModal from "@/components/ui/SessionExpiryModal";
 import Providers from "@/components/ui/Providers";
+import { SALUT_ADMIN_WHATSAPP_URL } from '@/lib/salutContacts';
 import { ChatProvider } from "@/components/chat/ChatProvider";
 import ChatLauncher from "@/components/chat/ChatLauncherLazy";
 import { Analytics } from "@vercel/analytics/next";
@@ -54,10 +55,10 @@ export default function RootLayout({
                   </MainContainer>
                   <SessionExpiryModal />
                   <a
-                    href="https://wa.me/886936501760"
+                    href={SALUT_ADMIN_WHATSAPP_URL}
                     target="_blank"
                     rel="noopener noreferrer"
-                    aria-label="Hubungi kami via WhatsApp"
+                    aria-label="Hubungi Kak Okta, admin SALUT Taiwan, via WhatsApp"
                     className="fixed bottom-24 right-6 z-50 flex items-center justify-center w-14 h-14 rounded-full shadow-lg bg-[#25D366] hover:bg-[#1ebe5d] transition-colors duration-200"
                   >
                     <svg viewBox="0 0 32 32" className="w-7 h-7 fill-white" xmlns="http://www.w3.org/2000/svg">

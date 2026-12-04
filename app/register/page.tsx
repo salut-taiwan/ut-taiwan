@@ -6,6 +6,7 @@ import { api, type BankOption, type RegistrationConfig } from '@/lib/api';
 import type { ProgramDTO } from '@/types';
 import Input from '@/components/ui/Input';
 import { normalizeTaiwanPhone, normalizeAlmamaterSize } from '@/lib/registration';
+import { SALUT_ADMIN_WHATSAPP_URL } from '@/lib/salutContacts';
 
 const selectClass = "w-full border border-[var(--border-default)] rounded-[10px] px-3.5 py-2.5 text-sm text-[var(--foreground)] bg-[var(--surface)] placeholder:text-[var(--text-muted)] transition-[border-color,box-shadow] duration-150 focus:outline-none focus:border-indigo-400 focus:ring-[3px] focus:ring-[var(--ring-focus)]";
 
@@ -25,47 +26,39 @@ export default function RegisterPage() {
     program_id: '', current_semester: '',
     address_zh_city: '', address_zh_district: '', address_zh_road: '',
     address_zh_number: '', address_zh_floor: '', postal_code: '',
-    bank_ntd_code: '', bank_ntd_name: '', bank_ntd_account: '',
+    bank_ntd_code: '', bank_ntd_account: '',
     bank_idr_name: '', bank_idr_account: '',
   });
-  const [programs, setPrograms] = useState<ProgramDTO[]>([]);
-  const [ntdBanks, setNtdBanks] = useState<BankOption[]>([]);
-  const [idrBanks, setIdrBanks] = useState<BankOption[]>([]);
+  const [programs, setPrograms] = useState<ProgramDTO[] | null>(null);
+  const [ntdBanks, setNtdBanks] = useState<BankOption[] | null>(null);
+  const [idrBanks, setIdrBanks] = useState<BankOption[] | null>(null);
   const [error, setError] = useState('');
   const [success, setSuccess] = useState(false);
   const [loading, setLoading] = useState(false);
   const [registrationConfig, setRegistrationConfig] = useState<RegistrationConfig | null>(null);
-  const [configLoading, setConfigLoading] = useState(true);
-  const [configError, setConfigError] = useState(false);
+  const [formLoading, setFormLoading] = useState(true);
 
-  async function loadRegistrationConfig() {
-    setConfigLoading(true);
-    setConfigError(false);
-    try {
-      const config = await api.config.getRegistration();
-      if (config.profile_fields_version !== 1 || !config.required_fields?.includes('phone_taiwan') || !config.required_fields?.includes('almamater_size')) {
-        throw new Error('Konfigurasi pendaftaran belum tersedia');
-      }
-      setRegistrationConfig(config);
-    } catch {
-      setRegistrationConfig(null);
-      setConfigError(true);
-    } finally {
-      setConfigLoading(false);
-    }
+  const formReady = Boolean(registrationConfig && programs?.length && (ntdBanks?.length || idrBanks?.length));
+
+  async function loadRegistrationForm() {
+    setFormLoading(true);
+    const [config, programs, ntd, idr] = await Promise.allSettled([
+      api.config.getRegistration(),
+      api.catalog.getPrograms(),
+      api.config.getBanks('NTD'),
+      api.config.getBanks('IDR'),
+    ]);
+    const fields = config.status === 'fulfilled' ? config.value : null;
+    setRegistrationConfig(fields?.profile_fields_version === 1 && fields.required_fields?.includes('phone_taiwan')
+      && fields.required_fields?.includes('almamater_size') ? fields : null);
+    setPrograms(programs.status === 'fulfilled' ? programs.value : null);
+    setNtdBanks(ntd.status === 'fulfilled' ? ntd.value?.banks : null);
+    setIdrBanks(idr.status === 'fulfilled' ? idr.value?.banks : null);
+    setFormLoading(false);
   }
 
   useEffect(() => {
-    void loadRegistrationConfig();
-    Promise.all([
-      api.catalog.getPrograms().catch(() => null),
-      api.config.getBanks('NTD').catch(() => null),
-      api.config.getBanks('IDR').catch(() => null),
-    ]).then(([programs, ntdBanks, idrBanks]) => {
-      if (programs) setPrograms(programs);
-      if (ntdBanks) setNtdBanks(ntdBanks.banks);
-      if (idrBanks) setIdrBanks(idrBanks.banks);
-    });
+    void loadRegistrationForm();
   }, []);
 
   function handleChange(e: React.ChangeEvent<HTMLInputElement | HTMLSelectElement>) {
@@ -75,11 +68,7 @@ export default function RegisterPage() {
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
     setError('');
-    if (loading) return;
-    if (!registrationConfig) {
-      setError('Pendaftaran sedang diperbarui. Silakan coba lagi atau hubungi admin SALUT Taiwan.');
-      return;
-    }
+    if (loading || formLoading || !formReady) return;
     if (form.password !== form.confirmPassword) {
       setError('Konfirmasi password belum sesuai. Silakan periksa kembali.');
       return;
@@ -92,6 +81,18 @@ export default function RegisterPage() {
     const almamaterSize = normalizeAlmamaterSize(form.almamater_size);
     if (!almamaterSize) {
       setError('Ukuran almamater wajib diisi, maksimal 30 karakter.');
+      return;
+    }
+    const bankNtdAccount = ntdBanks?.length ? form.bank_ntd_account.trim() : '';
+    const bankIdrAccount = idrBanks?.length ? form.bank_idr_account.trim() : '';
+    const bankNtdCode = ntdBanks?.find(bank => bank.code === form.bank_ntd_code)?.code;
+    const bankIdrName = idrBanks?.find(bank => bank.code === form.bank_idr_name)?.code;
+    if ((!bankNtdCode || !bankNtdAccount) && (!bankIdrName || !bankIdrAccount)) {
+      setError('Pilih bank dan isi nomor rekening untuk minimal satu rekening, NTD atau IDR.');
+      return;
+    }
+    if (Boolean(bankNtdCode) !== Boolean(bankNtdAccount) || Boolean(bankIdrName) !== Boolean(bankIdrAccount)) {
+      setError('Lengkapi bank dan nomor rekening yang sudah Anda isi, atau kosongkan keduanya.');
       return;
     }
     setLoading(true);
@@ -115,14 +116,16 @@ export default function RegisterPage() {
         address_zh_number: form.address_zh_number,
         address_zh_floor: form.address_zh_floor || undefined,
         postal_code: form.postal_code,
-        bank_ntd_code: form.bank_ntd_code || undefined,
-        bank_ntd_account: form.bank_ntd_account || undefined,
-        bank_idr_name: form.bank_idr_name || undefined,
-        bank_idr_account: form.bank_idr_account || undefined,
+        bank_ntd_code: bankNtdCode,
+        bank_ntd_account: bankNtdAccount || undefined,
+        bank_idr_name: bankIdrName,
+        bank_idr_account: bankIdrAccount || undefined,
       });
       setSuccess(true);
     } catch (err: unknown) {
-      setError(err instanceof Error ? err.message : 'Gagal mendaftar');
+      setError(err instanceof Error && !(err instanceof TypeError)
+        ? err.message
+        : 'Status pendaftaran belum dapat dipastikan. Periksa koneksi dan email verifikasi sebelum mencoba lagi.');
     } finally {
       setLoading(false);
     }
@@ -172,16 +175,13 @@ export default function RegisterPage() {
               Sudah punya akun? <Link href="/login" className="text-indigo-600 hover:text-indigo-700 font-medium transition-colors">Masuk</Link>
             </p>
 
-            {configError && (
+            {!formLoading && (!formReady || !ntdBanks?.length || !idrBanks?.length) && (
               <div role="status" className="mb-4 rounded-xl border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-900">
-                Pendaftaran sedang diperbarui. Silakan coba lagi atau hubungi admin SALUT Taiwan.
-                <button type="button" onClick={() => void loadRegistrationConfig()} disabled={configLoading} className="mt-2 block font-semibold underline">Coba lagi</button>
-              </div>
-            )}
-
-            {error && (
-              <div role="alert" className="mb-4 bg-red-50 border border-red-200 text-red-600 text-sm rounded-xl px-4 py-3">
-                {error}
+                {!registrationConfig && <p>Pendaftaran sedang diperbarui. Silakan coba lagi atau hubungi admin SALUT Taiwan.</p>}
+                {!programs?.length && <p>Daftar program studi belum dapat dimuat.</p>}
+                {!ntdBanks?.length && <p>Daftar bank Taiwan belum dapat dimuat.</p>}
+                {!idrBanks?.length && <p>Daftar bank Indonesia belum dapat dimuat.</p>}
+                <button type="button" onClick={() => void loadRegistrationForm()} className="mt-2 block font-semibold underline">Coba lagi</button>
               </div>
             )}
 
@@ -197,7 +197,7 @@ export default function RegisterPage() {
                 onChange={handleChange}
                 required
                 placeholder="+886 xxx xxx xxx"
-                hint="Gunakan nomor yang aktif di WhatsApp"
+                hint="Gunakan nomor yang aktif di WhatsApp, misalnya dengan kode +62 atau +886."
               />
               <Input
                 label="Nomor Taiwan Aktif *"
@@ -236,17 +236,17 @@ export default function RegisterPage() {
               <SectionBox title="Program Studi *">
                 <div className="space-y-3">
                   <div>
-                    <label className="block text-sm font-medium text-[var(--foreground)] mb-1.5">Jurusan *</label>
-                    <select name="program_id" value={form.program_id} onChange={handleChange} required className={selectClass}>
+                    <label htmlFor="register-program" className="block text-sm font-medium text-[var(--foreground)] mb-1.5">Jurusan *</label>
+                    <select id="register-program" name="program_id" disabled={formLoading || !programs?.length} value={form.program_id} onChange={handleChange} required className={selectClass}>
                       <option value="">Pilih Program Studi</option>
-                      {programs.map(p => (
+                      {programs?.map(p => (
                         <option key={p.id} value={p.id}>{p.name}</option>
                       ))}
                     </select>
                   </div>
                   <div>
-                    <label className="block text-sm font-medium text-[var(--foreground)] mb-1.5">Semester Saat Ini *</label>
-                    <select name="current_semester" value={form.current_semester} onChange={handleChange} required className={selectClass}>
+                    <label htmlFor="register-semester" className="block text-sm font-medium text-[var(--foreground)] mb-1.5">Semester Saat Ini *</label>
+                    <select id="register-semester" name="current_semester" value={form.current_semester} onChange={handleChange} required className={selectClass}>
                       <option value="">Pilih semester</option>
                       {[1, 2, 3, 4, 5, 6, 7, 8, 9].map(n => (
                         <option key={n} value={n}>Semester {n}</option>
@@ -282,42 +282,54 @@ export default function RegisterPage() {
                   <SectionBox title="Rekening NTD (Taiwan)">
                     <div className="space-y-3">
                       <div>
-                        <label className="block text-sm font-medium text-[var(--foreground)] mb-1.5">Bank</label>
-                        <select name="bank_ntd_code" value={form.bank_ntd_code} onChange={handleChange} className={selectClass}>
+                        <label htmlFor="register-bank-ntd" className="block text-sm font-medium text-[var(--foreground)] mb-1.5">Bank</label>
+                        <select id="register-bank-ntd" name="bank_ntd_code" disabled={formLoading || !ntdBanks?.length} value={form.bank_ntd_code} onChange={handleChange} className={selectClass}>
                           <option value="">Pilih Bank NTD</option>
-                          {ntdBanks.map(b => (
+                          {ntdBanks?.map(b => (
                             <option key={b.code} value={b.code}>{b.display_label}</option>
                           ))}
                         </select>
                       </div>
-                      <Input label="Nomor Rekening" name="bank_ntd_account" value={form.bank_ntd_account} onChange={handleChange} placeholder="Nomor rekening NTD" />
+                      <Input id="register-account-ntd" label="Nomor Rekening" name="bank_ntd_account" disabled={formLoading || !ntdBanks?.length} value={form.bank_ntd_account} onChange={handleChange} placeholder="Nomor rekening NTD" />
                     </div>
                   </SectionBox>
 
                   <SectionBox title="Rekening IDR (Indonesia)">
                     <div className="space-y-3">
                       <div>
-                        <label className="block text-sm font-medium text-[var(--foreground)] mb-1.5">Bank</label>
-                        <select name="bank_idr_name" value={form.bank_idr_name} onChange={handleChange} className={selectClass}>
+                        <label htmlFor="register-bank-idr" className="block text-sm font-medium text-[var(--foreground)] mb-1.5">Bank</label>
+                        <select id="register-bank-idr" name="bank_idr_name" disabled={formLoading || !idrBanks?.length} value={form.bank_idr_name} onChange={handleChange} className={selectClass}>
                           <option value="">Pilih Bank IDR</option>
-                          {idrBanks.map(b => (
+                          {idrBanks?.map(b => (
                             <option key={b.code} value={b.code}>{b.display_label}</option>
                           ))}
                         </select>
                       </div>
-                      <Input label="Nomor Rekening" name="bank_idr_account" value={form.bank_idr_account} onChange={handleChange} placeholder="Nomor rekening IDR" />
+                      <Input id="register-account-idr" label="Nomor Rekening" name="bank_idr_account" disabled={formLoading || !idrBanks?.length} value={form.bank_idr_account} onChange={handleChange} placeholder="Nomor rekening IDR" />
                     </div>
                   </SectionBox>
                 </div>
               </div>
 
+              {error && (
+                <div role="alert" className="bg-red-50 border border-red-200 text-red-600 text-sm rounded-xl px-4 py-3">
+                  {error}
+                </div>
+              )}
+
               <button
                 type="submit"
-                disabled={loading || configLoading || !registrationConfig}
+                disabled={loading || formLoading || !formReady}
                 className="w-full inline-flex items-center justify-center gap-2 bg-indigo-600 text-white py-3 rounded-xl font-semibold hover:bg-indigo-700 hover:-translate-y-px disabled:opacity-50 transition-[background-color,transform,box-shadow] duration-150 shadow-[var(--shadow-btn-primary)] hover:shadow-[var(--shadow-md)]"
               >
-                {configLoading ? 'Memeriksa formulir...' : loading ? <><span className="border-2 border-white border-t-transparent rounded-full animate-spin w-4 h-4" /> Mendaftar...</> : 'Daftar Sekarang'}
+                {formLoading ? 'Memeriksa formulir...' : loading ? <><span className="border-2 border-white border-t-transparent rounded-full animate-spin w-4 h-4" /> Mendaftar...</> : 'Daftar Sekarang'}
               </button>
+              <p className="text-sm text-[var(--text-body)]">
+                Ada kendala pendaftaran?{" "}
+                <a href={SALUT_ADMIN_WHATSAPP_URL} target="_blank" rel="noopener noreferrer" className="font-medium text-indigo-600 hover:underline">
+                  Hubungi Kak Okta via WhatsApp
+                </a>
+              </p>
             </form>
           </div>
         </div>

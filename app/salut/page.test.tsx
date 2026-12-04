@@ -10,11 +10,48 @@ const status={effective_status:'none',is_member:false,is_pending:false};
 beforeEach(()=>{vi.clearAllMocks();mocks.user={id:'u-test'};mocks.getFees.mockResolvedValue({salutMembership:{billing:'once_per_study'}});mocks.getMe.mockResolvedValue(profile);mocks.getStatus.mockResolvedValue(status);mocks.upload.mockResolvedValue({url:'u-test/proof.jpg'});mocks.apply.mockResolvedValue({message:'ok'});HTMLDialogElement.prototype.showModal=function(){this.setAttribute('open','');};HTMLDialogElement.prototype.close=function(){this.removeAttribute('open');};URL.createObjectURL=vi.fn(()=> 'blob:test');URL.revokeObjectURL=vi.fn();});
 afterEach(cleanup);
 async function ready(){render(<SalutPage/>);await waitFor(()=>expect(screen.getByRole('button',{name:'Lanjutkan Pembayaran'})).toHaveAttribute('aria-busy','false'));}
-async function confirm(){await ready();fireEvent.click(screen.getByRole('button',{name:'Konfirmasi Pembayaran'}));await waitFor(()=>expect(document.querySelector('#confirmation-dialog')).toHaveAttribute('open'));}
+async function confirm(currency: 'NTD' | 'IDR' = 'NTD') {
+  await ready();
+  fireEvent.click(screen.getByRole('button', { name: 'Konfirmasi Pembayaran' }));
+  await waitFor(() => expect(document.querySelector('#confirmation-dialog')).toHaveAttribute('open'));
+  fireEvent.change(screen.getByLabelText('Mata uang transfer'), { target: { value: currency } });
+}
 describe('SALUT once-per-study payment flow',()=>{
  test('the selected headline, contribution and photographs render',async()=>{await ready();expect(screen.getByRole('heading',{level:1})).toHaveTextContent('Kontribusi OperasionalSALUT Taiwan');expect(screen.getByAltText('Foto kegiatan OSMB SALUT Taiwan')).toBeVisible();});
  test('an unauthenticated student sees a visible login prompt with a return destination',async()=>{mocks.user=null;await ready();fireEvent.click(screen.getByRole('button',{name:'Lanjutkan Pembayaran'}));expect(document.querySelector('#payment-feedback-dialog')).toHaveAttribute('open');expect(screen.getByRole('link',{name:'Masuk untuk melanjutkan'})).toHaveAttribute('href','/login?redirect=%2Fsalut%3Fconfirm%3D1');});
- test('payment opens the exact PostBank details, separately from confirmation',async()=>{await ready();fireEvent.click(screen.getByRole('button',{name:'Lanjutkan Pembayaran'}));expect(document.querySelector('#payment-dialog')).toHaveAttribute('open');expect(document.querySelector('#payment-dialog')).toHaveTextContent('700-00011311204391');expect(document.querySelector('#confirmation-dialog')).not.toHaveAttribute('open');});
+ test('payment lists the bank details and amounts for both currencies', async () => {
+   await ready();
+   fireEvent.click(screen.getByRole('button', { name: 'Lanjutkan Pembayaran' }));
+   const ntd = screen.getByRole('region', { name: 'Transfer dalam dolar Taiwan (NTD)' });
+   const idr = screen.getByRole('region', { name: 'Transfer dalam rupiah (IDR)' });
+   expect(ntd).toHaveTextContent('NTD 1.700');
+   expect(ntd).toHaveTextContent('700-00011311204391');
+   expect(idr).toHaveTextContent('Rp952.000');
+   expect(idr).toHaveTextContent('1630015352878');
+   expect(ntd).toHaveTextContent('NATHASYA VIRA NERISA');
+   expect(idr).toHaveTextContent('NATHASYA VIRA NERISA');
+   expect(document.querySelector('#confirmation-dialog')).not.toHaveAttribute('open');
+ });
+ test('signed-out visitors can see amounts and help links without seeing account numbers', async () => {
+   mocks.user = null;
+   const { container } = render(<SalutPage />);
+   expect(container).not.toHaveTextContent('1630015352878');
+   expect(container).not.toHaveTextContent('700-00011311204391');
+   expect(screen.getByRole('link', { name: /Kak Okta/ })).toHaveAttribute('href', 'https://wa.me/6282281691769');
+   expect(screen.getByRole('link', { name: /Bendahara.*Kendala Pembayaran/ })).toHaveAttribute('href', 'https://wa.me/886966931353');
+   await waitFor(() => expect(screen.getByRole('button', { name: 'Lanjutkan Pembayaran' })).toHaveAttribute('aria-busy', 'false'));
+ });
+ test('an IDR receipt identifies the transfer currency for the treasurer and preserves the explanation', async () => {
+   await confirm('IDR');
+   const file = new File(['receipt'], 'receipt.png', { type: 'image/png' });
+   fireEvent.change(screen.getByLabelText('Foto bukti pembayaran'), { target: { files: [file] } });
+   fireEvent.change(screen.getByLabelText('Keterangan'), { target: { value: 'Nama pengirim berbeda' } });
+   fireEvent.submit(document.querySelector('#confirmation-form')!);
+   await waitFor(() => expect(mocks.apply).toHaveBeenCalledWith(
+     'u-test/proof.jpg', 3, profile.phone, 'Transfer IDR (Rp952.000)\nNama pengirim berbeda',
+   ));
+   expect(await screen.findByText(/Konfirmasi pembayaran Anda sudah diterima/)).toBeVisible();
+ });
  test('confirmation uses the authenticated student identity',async()=>{await confirm();expect(screen.getByLabelText('Nama lengkap')).toHaveValue(profile.name);expect(screen.getByLabelText('NIM')).toHaveValue(profile.nim);expect(screen.getByLabelText('NIM')).toHaveAttribute('readonly');});
  test.each(['approved','pending','expired'])('a %s record cannot open another payment form',async s=>{mocks.getStatus.mockResolvedValue({...status,effective_status:s});await ready();fireEvent.click(screen.getByRole('button',{name:'Konfirmasi Pembayaran'}));expect(document.querySelector('#confirmation-dialog')).not.toHaveAttribute('open');expect(document.querySelector('#payment-feedback-dialog')).toHaveAttribute('open');});
  test('a backend still using semester billing cannot accept a contribution',async()=>{mocks.getFees.mockResolvedValue({salutMembership:{}});await ready();fireEvent.click(screen.getByRole('button',{name:'Lanjutkan Pembayaran'}));expect(document.querySelector('#payment-dialog')).not.toHaveAttribute('open');expect(screen.getByText('Pembayaran belum tersedia. Hubungi SALUT Taiwan untuk bantuan.')).toBeVisible();});

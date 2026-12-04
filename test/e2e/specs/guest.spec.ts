@@ -49,7 +49,8 @@ test.describe('a visitor without an account', () => {
     await page.goto('/salut');
 
     await expect(page.getByRole('img', { name: /qris/i })).toHaveCount(0);
-    await expect(page.getByText('2950211345')).toHaveCount(0);
+    await expect(page.getByText('700-00011311204391')).toHaveCount(0);
+    await expect(page.getByText('1630015352878')).toHaveCount(0);
     await expect(page.locator('#payment-dialog')).not.toBeVisible();
     await expect(page.getByRole('button',{name:'Lanjutkan Pembayaran',exact:true})).toHaveAttribute('aria-busy','false');
     await page.getByRole('button',{name:'Lanjutkan Pembayaran',exact:true}).click();
