@@ -23,6 +23,14 @@ const nextConfig: NextConfig = {
       },
     ],
   },
+  async redirects() {
+    return [{
+      source: '/register',
+      has: [{ type: 'host', value: 'ut-taiwan\\.vercel\\.app' }],
+      destination: 'https://www.ut-taiwan.com/register',
+      permanent: false,
+    }];
+  },
   async rewrites() {
     // Forward storage-proxy requests from the frontend origin to the backend.
     // Keeping these on the same origin as the page avoids CORS/CORP and

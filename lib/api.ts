@@ -216,6 +216,12 @@ async function authedFetch(path: string, options: RequestInit = {}): Promise<Res
   throw new Error('Sesi berakhir. Silakan login kembali.');
 }
 
+export class ApiResponseError extends Error {
+  constructor(message: string, readonly reference?: string, readonly code?: string) {
+    super(message);
+  }
+}
+
 async function apiFetch<T>(path: string, options: RequestInit = {}): Promise<T> {
   const token = getToken();
   const headers: HeadersInit = {
@@ -258,7 +264,9 @@ async function apiFetch<T>(path: string, options: RequestInit = {}): Promise<T> 
 
   if (!res.ok) {
     const err = await res.json().catch(() => ({ error: res.statusText }));
-    throw new Error(err.error || `HTTP ${res.status}`);
+    const reference = typeof err?.reference === 'string' ? err.reference : undefined;
+    const code = typeof err?.code === 'string' ? err.code : undefined;
+    throw new ApiResponseError(err?.error || `HTTP ${res.status}`, reference, code);
   }
 
   return res.json();
@@ -279,7 +287,7 @@ export const api = {
       bank_ntd_code?: string; bank_ntd_name?: string; bank_ntd_account?: string;
       bank_idr_name?: string; bank_idr_account?: string;
     }) =>
-      apiFetch('/auth/register', { method: 'POST', body: JSON.stringify(body) }),
+      apiFetch<{ recovered?: boolean }>('/auth/register', { method: 'POST', body: JSON.stringify(body) }),
     login: (body: { email: string; password: string }) =>
       apiFetch<{ token: string; refreshToken: string; expiresAt: number; user: { id: string; email: string } }>(
         '/auth/login', { method: 'POST', body: JSON.stringify(body) }

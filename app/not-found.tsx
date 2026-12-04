@@ -1,4 +1,5 @@
 import Link from 'next/link';
+import { SALUT_ADMIN_WHATSAPP_URL } from '@/lib/salutContacts';
 import Image from 'next/image';
 import type { Metadata } from 'next';
 
@@ -56,7 +57,7 @@ export default function NotFound() {
         <p>
           Masih tersesat?{' '}
           <a
-            href="https://wa.me/886936501760"
+            href={SALUT_ADMIN_WHATSAPP_URL}
             target="_blank"
             rel="noopener noreferrer"
             className="font-medium text-indigo-600 hover:underline"

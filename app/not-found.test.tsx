@@ -39,7 +39,7 @@ describe('the 404 page', () => {
 
     expect(screen.getByRole('link', { name: /Hubungi admin/ })).toHaveAttribute(
       'href',
-      'https://wa.me/886936501760',
+      'https://wa.me/6282281691769',
     );
   });
 });
