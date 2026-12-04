@@ -217,7 +217,7 @@ async function authedFetch(path: string, options: RequestInit = {}): Promise<Res
 }
 
 export class ApiResponseError extends Error {
-  constructor(message: string, readonly reference?: string) {
+  constructor(message: string, readonly reference?: string, readonly code?: string) {
     super(message);
   }
 }
@@ -265,7 +265,8 @@ async function apiFetch<T>(path: string, options: RequestInit = {}): Promise<T> 
   if (!res.ok) {
     const err = await res.json().catch(() => ({ error: res.statusText }));
     const reference = typeof err?.reference === 'string' ? err.reference : undefined;
-    throw new ApiResponseError(err?.error || `HTTP ${res.status}`, reference);
+    const code = typeof err?.code === 'string' ? err.code : undefined;
+    throw new ApiResponseError(err?.error || `HTTP ${res.status}`, reference, code);
   }
 
   return res.json();

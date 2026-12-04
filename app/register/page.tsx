@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import Link from 'next/link';
 import { api, ApiResponseError, type BankOption, type RegistrationConfig } from '@/lib/api';
 import type { ProgramDTO } from '@/types';
@@ -33,6 +33,9 @@ export default function RegisterPage() {
   const [ntdBanks, setNtdBanks] = useState<BankOption[] | null>(null);
   const [idrBanks, setIdrBanks] = useState<BankOption[] | null>(null);
   const [error, setError] = useState('');
+  const [accountExists, setAccountExists] = useState(false);
+  const [postalCodeError, setPostalCodeError] = useState('');
+  const postalCodeInput = useRef<HTMLInputElement>(null);
   const [success, setSuccess] = useState<'registered' | 'recovered' | null>(null);
   const [loading, setLoading] = useState(false);
   const [registrationConfig, setRegistrationConfig] = useState<RegistrationConfig | null>(null);
@@ -64,13 +67,16 @@ export default function RegisterPage() {
   }, []);
 
   function handleChange(e: React.ChangeEvent<HTMLInputElement | HTMLSelectElement>) {
+    if (e.target.name === 'postal_code') setPostalCodeError('');
     setForm(f => ({ ...f, [e.target.name]: e.target.value }));
   }
 
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
-    setError('');
     if (loading || formLoading || !formReady) return;
+    setError('');
+    setAccountExists(false);
+    setPostalCodeError('');
     if (form.password !== form.confirmPassword) {
       setError('Konfirmasi password belum sesuai. Silakan periksa kembali.');
       return;
@@ -83,6 +89,12 @@ export default function RegisterPage() {
     const almamaterSize = normalizeAlmamaterSize(form.almamater_size);
     if (!almamaterSize) {
       setError('Ukuran almamater wajib diisi, maksimal 30 karakter.');
+      return;
+    }
+    const postalCode = form.postal_code.trim();
+    if (!postalCode || postalCode.length > 10) {
+      setPostalCodeError('Isi kode pos saja, tanpa alamat, maksimal 10 karakter.');
+      postalCodeInput.current?.focus();
       return;
     }
     const bankNtdAccount = ntdBanks?.length ? form.bank_ntd_account.trim() : '';
@@ -117,7 +129,7 @@ export default function RegisterPage() {
         address_zh_road: form.address_zh_road,
         address_zh_number: form.address_zh_number,
         address_zh_floor: form.address_zh_floor || undefined,
-        postal_code: form.postal_code,
+        postal_code: postalCode,
         bank_ntd_code: bankNtdCode,
         bank_ntd_account: bankNtdAccount || undefined,
         bank_idr_name: bankIdrName,
@@ -125,6 +137,7 @@ export default function RegisterPage() {
       });
       setSuccess(result?.recovered ? 'recovered' : 'registered');
     } catch (err: unknown) {
+      setAccountExists(err instanceof ApiResponseError && err.code === 'ACCOUNT_ALREADY_REGISTERED');
       setError(err instanceof Error && !(err instanceof TypeError)
         ? err.message
         : 'Status pendaftaran belum dapat dipastikan. Periksa koneksi dan email verifikasi sebelum mencoba lagi.');
@@ -275,7 +288,19 @@ export default function RegisterPage() {
                     <Input label="號 *" name="address_zh_number" value={form.address_zh_number} onChange={handleChange} required placeholder="7號" />
                     <Input label="樓/室 (選填)" name="address_zh_floor" value={form.address_zh_floor} onChange={handleChange} placeholder="3樓" />
                   </div>
-                  <Input label="郵遞區號 *" name="postal_code" maxLength={10} value={form.postal_code} onChange={handleChange} required placeholder="106" />
+                  <Input
+                    ref={postalCodeInput}
+                    label="Kode pos (郵遞區號) *"
+                    name="postal_code"
+                    inputMode="numeric"
+                    autoComplete="postal-code"
+                    value={form.postal_code}
+                    onChange={handleChange}
+                    error={postalCodeError}
+                    hint="Isi kode pos saja. Contoh: 106 atau 106017."
+                    required
+                    placeholder="106"
+                  />
                 </div>
               </SectionBox>
 
@@ -321,6 +346,9 @@ export default function RegisterPage() {
               {error && (
                 <div role="alert" className="bg-red-50 border border-red-200 text-red-600 text-sm rounded-xl px-4 py-3">
                   {error}
+                  {accountExists && (
+                    <Link href="/login" className="mt-2 block font-semibold underline">Buka halaman masuk</Link>
+                  )}
                 </div>
               )}
 

@@ -153,6 +153,31 @@ describe('submitting it', () => {
     expect(screen.getByRole('heading', { name: 'Daftar Akun' })).toBeInTheDocument();
   });
 
+  test('an existing account error provides a link to sign in', async () => {
+    await show();
+    server.use(http.post(url('/auth/register'), () => HttpResponse.json({
+      code: 'ACCOUNT_ALREADY_REGISTERED', error: 'Email sudah terdaftar. Silakan login atau periksa email verifikasi.',
+    }, { status: 409 })));
+    await fillForm();
+    await userEvent.click(screen.getByRole('button', { name: 'Daftar Sekarang' }));
+    expect(await screen.findByRole('link', { name: 'Buka halaman masuk' })).toHaveAttribute('href', '/login');
+  });
+
+  test('a pasted address in the postcode field is rejected without altering it or submitting', async () => {
+    let sent = false;
+    await show();
+    server.use(http.post(url('/auth/register'), () => { sent = true; return HttpResponse.json({}); }));
+    await fillForm();
+    const postalCode = screen.getByRole('textbox', { name: /Kode pos/ });
+    await userEvent.clear(postalCode);
+    await userEvent.type(postalCode, '106 Taipei City');
+    await userEvent.click(screen.getByRole('button', { name: 'Daftar Sekarang' }));
+    expect(postalCode).toHaveAccessibleDescription(/kode pos saja/i);
+    expect(postalCode).toHaveValue('106 Taipei City');
+    expect(postalCode).toHaveFocus();
+    expect(sent).toBe(false);
+  });
+
   test('the address is sent as separate Mandarin fields', async () => {
     let body: Record<string, unknown> | undefined;
     await show();
