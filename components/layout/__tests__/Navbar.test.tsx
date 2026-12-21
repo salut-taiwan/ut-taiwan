@@ -93,14 +93,14 @@ describe('which section is marked as current', () => {
   test('a module page marks the Modul section', () => {
     setPathname('/modules');
     const { container } = render(<Navbar />);
-    expect(container.textContent).toContain('Modul');
+    expect(container.textContent).toContain('Kuliah & Modul');
   });
 
   test('a nested module page still marks it', () => {
     // The rule matches the path itself or anything beneath it.
     setPathname('/modules/abc-123');
     const { container } = render(<Navbar />);
-    expect(container.textContent).toContain('Modul');
+    expect(container.textContent).toContain('Kuliah & Modul');
   });
 
   test('a path that merely starts with the same letters does not', async () => {
@@ -109,7 +109,7 @@ describe('which section is marked as current', () => {
     render(<Navbar />);
     // The inactive class also contains "hover:text-indigo-700", so the marker
     // is the weight, not the colour.
-    const trigger = screen.getAllByRole('button', { name: /^modul$/i })[0];
+    const trigger = screen.getAllByRole('button', { name: /^kuliah & modul$/i })[0];
     expect(trigger.className).not.toContain('font-semibold');
   });
 });
@@ -117,13 +117,13 @@ describe('which section is marked as current', () => {
 describe('the dropdown menus', () => {
   test('a menu opens on click', async () => {
     render(<Navbar />);
-    await userEvent.click(screen.getAllByRole('button', { name: /^modul$/i })[0]);
+    await userEvent.click(screen.getAllByRole('button', { name: /^kuliah & modul$/i })[0]);
     expect(screen.getByRole('menuitem', { name: /semua modul/i })).toBeVisible();
   });
 
   test('clicking outside closes it', async () => {
     render(<Navbar />);
-    await userEvent.click(screen.getAllByRole('button', { name: /^modul$/i })[0]);
+    await userEvent.click(screen.getAllByRole('button', { name: /^kuliah & modul$/i })[0]);
     expect(screen.getByRole('menuitem', { name: /semua modul/i })).toBeVisible();
 
     await userEvent.click(document.body);
@@ -133,7 +133,7 @@ describe('the dropdown menus', () => {
 
   test('Escape closes it, so the keyboard is not trapped', async () => {
     render(<Navbar />);
-    await userEvent.click(screen.getAllByRole('button', { name: /^modul$/i })[0]);
+    await userEvent.click(screen.getAllByRole('button', { name: /^kuliah & modul$/i })[0]);
 
     await userEvent.keyboard('{Escape}');
 
@@ -142,7 +142,7 @@ describe('the dropdown menus', () => {
 
   test('the trigger reports its state to assistive technology', async () => {
     render(<Navbar />);
-    const trigger = screen.getAllByRole('button', { name: /^modul$/i })[0];
+    const trigger = screen.getAllByRole('button', { name: /^kuliah & modul$/i })[0];
     expect(trigger).toHaveAttribute('aria-expanded', 'false');
 
     await userEvent.click(trigger);
@@ -180,14 +180,15 @@ describe('moving through a dropdown with the keyboard', () => {
 
     await userEvent.keyboard('{ArrowDown}{ArrowUp}');
 
-    expect(screen.getByRole('menuitem', { name: 'Paket Modul' })).toHaveFocus();
+    expect(screen.getByRole('menuitem', { name: 'Program Studi' })).toHaveFocus();
   });
 
   test('Home and End jump to the ends', async () => {
     await openModul();
 
+    expect(screen.queryByText('Paket Modul')).not.toBeInTheDocument();
     await userEvent.keyboard('{End}');
-    expect(screen.getByRole('menuitem', { name: 'Paket Modul' })).toHaveFocus();
+    expect(screen.getByRole('menuitem', { name: 'Program Studi' })).toHaveFocus();
 
     await userEvent.keyboard('{Home}');
     expect(screen.getByRole('menuitem', { name: 'Semua Modul' })).toHaveFocus();
@@ -242,7 +243,7 @@ describe('the mobile menu', () => {
     render(<Navbar />);
     await userEvent.click(toggle());
 
-    for (const label of ['Semua Modul', 'Program Studi', 'Paket Modul', 'Panduan', 'Toko', 'Bayar SKS', 'SALUT']) {
+    for (const label of ['Semua Modul', 'Program Studi', 'Panduan', 'Toko', 'Bayar SKS', 'SALUT']) {
       expect(inPanel().getByRole('link', { name: label })).toBeInTheDocument();
     }
   });

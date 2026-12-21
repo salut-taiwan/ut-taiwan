@@ -23,6 +23,13 @@ const nextConfig: NextConfig = {
       },
     ],
   },
+  // Temporary redirects keep the stored packages and management pages intact.
+  async redirects() {
+    return [
+      { source: '/packages/:path*', destination: '/modules', permanent: false },
+      { source: '/admin/packages/:path*', destination: '/admin', permanent: false },
+    ];
+  },
   async rewrites() {
     // Forward storage-proxy requests from the frontend origin to the backend.
     // Keeping these on the same origin as the page avoids CORS/CORP and

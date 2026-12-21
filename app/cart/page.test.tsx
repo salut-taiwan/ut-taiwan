@@ -22,14 +22,14 @@ async function show(value: CartDTO = fx.cart()) {
 const checkout = () => screen.getByRole('button', { name: 'Lanjut ke Checkout' });
 
 describe('an empty cart', () => {
-  test('the student is pointed at their programme rather than a blank page', async () => {
+  test('the student is pointed at the module catalogue', async () => {
     withCart(fx.emptyCart());
     renderPage(<CartPage />, { as: 'student' });
 
     expect(await screen.findByRole('heading', { name: 'Keranjang Kosong' })).toBeInTheDocument();
-    expect(screen.getByRole('link', { name: 'Pilih Program Studi' })).toHaveAttribute(
+    expect(screen.getByRole('link', { name: 'Semua Modul' })).toHaveAttribute(
       'href',
-      '/program',
+      '/modules',
     );
   });
 });
@@ -273,63 +273,10 @@ describe('the terms of business', () => {
   });
 });
 
-describe('asking for a module that is not in the catalogue', () => {
-  const codeField = () => screen.getByPlaceholderText(/Kode TBO/);
-
-  test('a code with no name is enough to add one', async () => {
-    await show();
-
-    await userEvent.type(codeField(), 'EKMA4111');
-    await userEvent.click(screen.getByRole('button', { name: '+ Tambah' }));
-
-    expect(
-      screen.getByRole('button', { name: 'Hapus permintaan EKMA4111' }),
-    ).toBeInTheDocument();
-  });
-
-  test('nothing can be added without a code', async () => {
-    await show();
-
-    expect(screen.getByRole('button', { name: '+ Tambah' })).toBeDisabled();
-  });
-
-  test('a request carries through to checkout, so the page can submit it', async () => {
-    // It only exists in this component's state; sessionStorage is the handoff.
-    await show();
-    await userEvent.type(codeField(), 'EKMA4111');
-    await userEvent.type(screen.getByPlaceholderText(/Nama modul/), 'Pengantar Bisnis');
-    await userEvent.click(screen.getByRole('button', { name: '+ Tambah' }));
-
-    await userEvent.click(checkout());
-    await userEvent.click(screen.getByRole('checkbox'));
-    const [, confirmButton] = screen.getAllByRole('button', { name: 'Lanjut ke Checkout' });
-    await userEvent.click(confirmButton);
-
-    expect(JSON.parse(sessionStorage.getItem('cart_custom_items')!)).toEqual([
-      { code: 'EKMA4111', name: 'Pengantar Bisnis' },
-    ]);
-  });
-
-  test('a custom item can be taken back off again', async () => {
-    await show();
-    await userEvent.type(codeField(), 'EKMA4111');
-    await userEvent.click(screen.getByRole('button', { name: '+ Tambah' }));
-
-    await userEvent.click(screen.getByRole('button', { name: 'Hapus permintaan EKMA4111' }));
-
-    expect(
-      screen.queryByRole('button', { name: 'Hapus permintaan EKMA4111' }),
-    ).not.toBeInTheDocument();
-  });
-
-  test('the code field is capped so a paste cannot overflow it', async () => {
-    await show();
-
-    await userEvent.click(codeField());
-    await userEvent.paste('X'.repeat(60));
-
-    expect((codeField() as HTMLInputElement).value).toHaveLength(30);
-  });
+test('students add more books through the catalogue', async () => {
+  await show();
+  expect(screen.getByRole('link', { name: 'Cari buku di Semua Modul' })).toHaveAttribute('href', '/modules');
+  expect(screen.queryByPlaceholderText(/Kode TBO/)).not.toBeInTheDocument();
 });
 
 describe('a visitor who is not signed in', () => {

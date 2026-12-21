@@ -14,7 +14,6 @@ import ThemeToggle from '@/components/ui/ThemeToggle';
 const modulLinks = [
   { href: '/modules',  label: 'Semua Modul' },
   { href: '/program',  label: 'Program Studi' },
-  { href: '/packages', label: 'Paket Modul' },
 ];
 
 const flatLinks = [
@@ -133,7 +132,7 @@ export default function Navbar() {
                     transition={{ type: 'spring', stiffness: 400, damping: 30 }}
                   />
                 )}
-                Modul
+                Kuliah &amp; Modul
                 <svg
                   className={cn('w-3.5 h-3.5 transition-transform duration-150', modul.open && 'rotate-180')}
                   fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2.5}

@@ -37,8 +37,6 @@ export default function CheckoutPage() {
   const [profileAddress, setProfileAddress] = useState<ProfileAddress | null>(null);
   const [useProfileAddress, setUseProfileAddress] = useState(false);
   const [customItems, setCustomItems] = useState<{ code: string; name: string }[]>([]);
-  const [draftCode, setDraftCode] = useState('');
-  const [draftName, setDraftName] = useState('');
 
   const [form, setForm] = useState({
     altName: '',
@@ -328,39 +326,7 @@ export default function CheckoutPage() {
                 ))}
               </div>
 
-              {/* Add unlisted module */}
-              <div className="mb-4 border border-[var(--border-subtle)] rounded-xl p-3 space-y-2">
-                <p className="text-xs font-semibold text-[var(--text-body)]">Tambah Modul Lain</p>
-                <input
-                  type="text"
-                  value={draftCode}
-                  onChange={e => setDraftCode(e.target.value.slice(0, 30))}
-                  aria-label="Kode TBO modul yang diminta"
-                  placeholder="Kode TBO, misal EKMA4111"
-                  className="w-full border border-[var(--border-default)] rounded-lg px-2.5 py-1.5 text-xs text-[var(--foreground)] bg-[var(--surface)] placeholder:text-[var(--text-muted)] focus:outline-none focus:border-indigo-400 focus:ring-2 focus:ring-[var(--ring-focus)] transition-[border-color,box-shadow] duration-150"
-                />
-                <input
-                  type="text"
-                  value={draftName}
-                  onChange={e => setDraftName(e.target.value)}
-                  aria-label="Nama modul yang diminta (opsional)"
-                  placeholder="Nama modul (opsional)"
-                  className="w-full border border-[var(--border-default)] rounded-lg px-2.5 py-1.5 text-xs text-[var(--foreground)] bg-[var(--surface)] placeholder:text-[var(--text-muted)] focus:outline-none focus:border-indigo-400 focus:ring-2 focus:ring-[var(--ring-focus)] transition-[border-color,box-shadow] duration-150"
-                />
-                <button
-                  type="button"
-                  disabled={!draftCode.trim()}
-                  onClick={() => {
-                    if (!draftCode.trim()) return;
-                    setCustomItems(prev => [...prev, { code: draftCode.trim(), name: draftName.trim() }]);
-                    setDraftCode('');
-                    setDraftName('');
-                  }}
-                  className="w-full py-1.5 text-xs font-semibold rounded-lg bg-amber-500 text-slate-900 hover:bg-amber-600 disabled:opacity-40 disabled:cursor-not-allowed transition-colors"
-                >
-                  + Tambah
-                </button>
-              </div>
+              <Link href="/modules" className="my-4 block text-center text-sm font-medium underline underline-offset-2">Cari buku di Semua Modul</Link>
 
               {(cart.items.some(i => i.isRequest) || customItems.length > 0) && (
                 <div className="mb-4 flex items-start gap-2 bg-amber-50 border border-amber-100 rounded-xl px-3 py-2.5 text-xs text-amber-800">

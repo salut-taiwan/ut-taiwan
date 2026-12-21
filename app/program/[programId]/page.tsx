@@ -3,11 +3,8 @@
 import { useEffect, useState } from 'react';
 import { useParams } from 'next/navigation';
 import { api } from '@/lib/api';
-import { useAuth } from '@/lib/auth';
 import { ProgramDTO, SubjectDTO } from '@/types';
 import Link from 'next/link';
-import { useToast } from '@/components/ui/Toast';
-import { useCart } from '@/lib/cart';
 import { cn } from '@/lib/utils';
 
 const SEMESTERS = [1, 2, 3, 4, 5, 6, 7, 8];
@@ -19,13 +16,6 @@ export default function ProgramDetailPage() {
   const [activeTab, setActiveTab] = useState<'semester' | 'all'>('semester');
   const [activeSemester, setActiveSemester] = useState(1);
   const [loading, setLoading] = useState(true);
-  const [semesterSubjects, setSemesterSubjects] = useState<SubjectDTO[]>([]);
-  const [addingAll, setAddingAll] = useState(false);
-  const [addingModule, setAddingModule] = useState<string | null>(null);
-  const { user } = useAuth();
-  const { showToast } = useToast();
-  const { syncCartCount, refreshCart } = useCart();
-
   useEffect(() => {
     Promise.all([
       api.catalog.getProgram(programId),
@@ -33,51 +23,14 @@ export default function ProgramDetailPage() {
     ]).then(([prog, subs]) => {
       setProgram(prog);
       setSubjects(subs);
+      const first = SEMESTERS.find(sem => subs.some(s => s.semester_hint === sem));
+      if (first) setActiveSemester(first);
+      else setActiveTab('all');
     }).catch(() => {
       // Leave `program` null so the "not found" branch renders. Without this
       // a 404 or a network blip is an unhandled rejection.
     }).finally(() => setLoading(false));
   }, [programId]);
-
-  useEffect(() => {
-    if (activeTab === 'semester') {
-      setSemesterSubjects(subjects.filter(s => s.semester_hint === activeSemester));
-    }
-  }, [activeSemester, subjects, activeTab]);
-
-  async function handleAddSemesterToCart() {
-    if (!user) { window.location.href = '/login'; return; }
-    setAddingAll(true);
-    try {
-      const allModules = semesterSubjects.flatMap(s =>
-        (s.subject_modules || []).map(sm => sm.modules).filter(Boolean)
-      );
-      const unique = Array.from(new Map(allModules.map(m => [m.id, m])).values());
-      const results = await Promise.allSettled(unique.map(m => api.cart.addItem(m.id)));
-      const added = results.filter(r => r.status === 'fulfilled').length;
-      if (added === 0) { showToast('Gagal menambahkan modul', 'error'); return; }
-      showToast(`${added} modul ditambahkan ke keranjang!`);
-      await refreshCart();
-    } catch (err) {
-      showToast('Gagal menambahkan modul', 'error');
-    } finally {
-      setAddingAll(false);
-    }
-  }
-
-  async function handleAddModuleToCart(moduleId: string) {
-    if (!user) { window.location.href = '/login'; return; }
-    setAddingModule(moduleId);
-    try {
-      const cart = await api.cart.addItem(moduleId);
-      syncCartCount(cart.itemCount);
-      showToast('Modul ditambahkan ke keranjang!');
-    } catch (err) {
-      showToast('Gagal menambahkan modul', 'error');
-    } finally {
-      setAddingModule(null);
-    }
-  }
 
   if (loading) return (
     <div className="space-y-3">
@@ -88,6 +41,7 @@ export default function ProgramDetailPage() {
   );
   if (!program) return <div className="text-center py-16 text-red-500">Program tidak ditemukan</div>;
 
+  const semesterSubjects = subjects.filter(s => s.semester_hint === activeSemester);
   const displaySubjects = activeTab === 'semester' ? semesterSubjects : subjects;
 
   return (
@@ -105,7 +59,10 @@ export default function ProgramDetailPage() {
         </p>
       </div>
 
-      {/* Tab switcher */}
+      <p className="mb-5 text-sm text-[var(--text-body)]">
+        Gunakan daftar ini untuk merencanakan mata kuliah. Cocokkan pilihan Anda dengan
+        {' '}<a href="https://www.ut.ac.id/katalog/" target="_blank" rel="noopener noreferrer" className="font-semibold underline">Katalog Kurikulum UT</a> yang berlaku untuk angkatan Anda.
+      </p>
       <div className="flex gap-2 mb-6 border-b border-[var(--border)]">
         <button
           onClick={() => setActiveTab('semester')}
@@ -155,14 +112,7 @@ export default function ProgramDetailPage() {
           {semesterSubjects.length > 0 && (
             <div className="flex items-center justify-between mb-4">
               <p className="text-sm text-[var(--text-body)]">{semesterSubjects.length} mata kuliah di Semester {activeSemester}</p>
-              <button
-                onClick={handleAddSemesterToCart}
-                disabled={addingAll}
-                className="inline-flex items-center gap-1.5 text-sm bg-indigo-600 text-white px-4 py-2 rounded-lg hover:bg-indigo-700 hover:-translate-y-px disabled:opacity-50 transition-[background-color,transform,box-shadow] duration-150 font-semibold shadow-[var(--shadow-sm)] hover:shadow-[var(--shadow-md)] active:scale-[0.98]"
-              >
-                {addingAll && <span className="border-2 border-white border-t-transparent rounded-full animate-spin w-3.5 h-3.5" />}
-                {addingAll ? 'Menambahkan...' : 'Tambah Semua ke Keranjang'}
-              </button>
+              <span className="text-sm font-semibold">{semesterSubjects.reduce((sum, s) => sum + (s.sks ?? 0), 0)} SKS</span>
             </div>
           )}
         </>
@@ -174,7 +124,7 @@ export default function ProgramDetailPage() {
           <div className="text-center py-12 text-[var(--text-muted)]">Belum ada data mata kuliah untuk semester ini</div>
         ) : (
           displaySubjects.map(subject => (
-            <SubjectCard key={subject.id} subject={subject} onAddToCart={handleAddModuleToCart} addingModule={addingModule} />
+            <SubjectCard key={subject.id} subject={subject} showSemester={activeTab === 'all'} />
           ))
         )}
       </div>
@@ -182,71 +132,18 @@ export default function ProgramDetailPage() {
   );
 }
 
-function SubjectCard({ subject, onAddToCart, addingModule }: { subject: SubjectDTO; onAddToCart: (id: string) => void; addingModule: string | null }) {
-  const [expanded, setExpanded] = useState(true);
-  const modules = (subject.subject_modules || []).map(sm => sm.modules);
-
+function SubjectCard({ subject, showSemester }: { subject: SubjectDTO; showSemester: boolean }) {
   return (
-    <div className="bg-[var(--surface)] rounded-2xl border border-[var(--border-subtle)] shadow-[var(--shadow-xs)] overflow-hidden">
-      <button
-        onClick={() => setExpanded(!expanded)}
-        className="w-full flex items-center justify-between px-5 py-4 hover:bg-[var(--surface-sunken)] transition-colors duration-100"
-      >
-        <div className="flex items-center gap-3 text-left flex-wrap">
-          <span className="font-mono text-xs text-indigo-600 font-semibold whitespace-nowrap">{subject.code}</span>
-          <span className="font-medium text-[var(--foreground)]">{subject.name}</span>
-          <span className="text-xs text-[var(--text-muted)] whitespace-nowrap">{subject.sks} SKS</span>
-          {subject.notes && (
-            <span className="text-xs bg-amber-50 text-amber-700 border border-amber-200 px-2 py-0.5 rounded-full">
-              {subject.notes}
-            </span>
-          )}
+    <article className="flex items-start justify-between gap-4 rounded-2xl border border-[var(--border-subtle)] bg-[var(--surface)] px-5 py-4">
+      <div className="min-w-0">
+        <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
+          <span className="font-mono text-xs font-semibold tracking-wide text-[var(--text-body)]">{subject.code}</span>
+          {showSemester && subject.semester_hint && <span className="text-xs text-[var(--text-muted)]">Semester {subject.semester_hint}</span>}
         </div>
-        <svg
-          className={cn('w-4 h-4 text-[var(--text-muted)] flex-shrink-0 ml-2 transition-transform duration-200 ease-out', expanded && 'rotate-180')}
-          fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}
-        >
-          <path strokeLinecap="round" strokeLinejoin="round" d="M19 9l-7 7-7-7" />
-        </svg>
-      </button>
-
-      {expanded && modules.length > 0 && (
-        <div className="border-t border-[var(--border-subtle)] divide-y divide-[var(--border-subtle)]">
-          {modules.map(mod => (
-            <div key={mod.id} className="flex items-center justify-between px-5 py-3 bg-[var(--surface-sunken)] hover:bg-[var(--surface)] transition-colors duration-100">
-              <div className="flex items-center gap-3 flex-1 min-w-0">
-                <span className="font-mono text-xs text-[var(--text-muted)] whitespace-nowrap">{mod.tbo_code}</span>
-                <Link href={`/modules/${mod.id}`} className="text-sm text-[var(--foreground)] hover:text-indigo-700 transition-colors duration-150 truncate">
-                  {mod.name}
-                </Link>
-              </div>
-              <div className="flex items-center gap-4 ml-4 flex-shrink-0">
-                <span className="text-sm font-semibold tabular-nums">
-                  Permintaan modul
-                </span>
-                <button
-                  onClick={() => onAddToCart(mod.id)}
-                  disabled={addingModule === mod.id}
-                  className={`inline-flex items-center gap-1 text-xs px-3 py-2 rounded-lg disabled:opacity-50 transition-[background-color,transform] duration-150 font-semibold active:scale-[0.98] min-h-[32px] ${
-                    'bg-indigo-600 text-slate-900 hover:bg-indigo-700'
-                  }`}
-                >
-                  {addingModule === mod.id
-                    ? <><span className="border-2 border-white border-t-transparent rounded-full animate-spin w-3 h-3" /> Menambahkan...</>
-                    : 'Tambah'
-                  }
-                </button>
-              </div>
-            </div>
-          ))}
-        </div>
-      )}
-
-      {expanded && modules.length === 0 && (
-        <div className="px-5 py-3 bg-[var(--surface-sunken)] border-t border-[var(--border-subtle)] text-sm text-[var(--text-muted)] italic">
-          Belum ada data modul untuk mata kuliah ini
-        </div>
-      )}
-    </div>
+        <h2 className="mt-1 font-medium text-[var(--foreground)]">{subject.name}</h2>
+        {subject.notes && <p className="mt-1 text-sm text-[var(--text-body)]">{subject.notes}</p>}
+      </div>
+      <span className="shrink-0 rounded-lg bg-[var(--surface-sunken)] px-3 py-1 text-sm font-semibold">{subject.sks} SKS</span>
+    </article>
   );
 }

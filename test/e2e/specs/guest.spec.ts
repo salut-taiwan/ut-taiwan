@@ -7,6 +7,15 @@ import {
 // promises them about price and availability.
 
 test.describe('a visitor without an account', () => {
+  test('old package links lead to the module catalogue', async ({ page, api }) => {
+    await api({ modules: [modulePriced] });
+    await page.goto('/packages');
+    await expect(page).toHaveURL(/\/modules$/);
+    await expect(page.getByRole('heading', { name: 'Semua Modul' })).toBeVisible();
+    await expect(page.getByRole('link', { name: 'Katalog Kurikulum UT' })).toHaveAttribute('href', 'https://www.ut.ac.id/katalog/');
+    await expect(page.getByText('Paket Modul')).toHaveCount(0);
+  });
+
   test('can browse the module catalogue', async ({ page, api }) => {
     await api({ modules: [modulePriced] });
 
