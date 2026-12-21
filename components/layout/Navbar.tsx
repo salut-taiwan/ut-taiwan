@@ -110,7 +110,7 @@ export default function Navbar() {
           </Link>
 
           {/* Desktop nav */}
-          <div className="hidden md:flex items-center gap-1 text-sm">
+          <div className="hidden lg:flex items-center gap-1 text-sm">
             {/* Modul dropdown */}
             <div ref={modul.ref} className="relative">
               <button
@@ -219,12 +219,12 @@ export default function Navbar() {
 
             {/* Desktop user links */}
             {isLoading ? (
-              <div className="hidden md:flex items-center gap-2" aria-hidden="true">
+              <div className="hidden lg:flex items-center gap-2" aria-hidden="true">
                 <div className="skeleton h-8 w-16 rounded-lg" />
                 <div className="skeleton h-8 w-16 rounded-lg" />
               </div>
             ) : user ? (
-              <div className="hidden md:flex items-center gap-1">
+              <div className="hidden lg:flex items-center gap-1">
                 <Link href="/orders"
                   className={cn(
                     'text-sm font-medium rounded-md px-2.5 py-1.5 transition-[color,background-color] duration-150',
@@ -299,7 +299,7 @@ export default function Navbar() {
                 </div>
               </div>
             ) : (
-              <div className="hidden md:flex items-center gap-2">
+              <div className="hidden lg:flex items-center gap-2">
                 <Link href="/login"
                   className="text-sm border border-indigo-300 text-indigo-600 hover:bg-indigo-50 hover:border-indigo-400 px-3 py-1.5 rounded-lg transition-[color,background-color,border-color] duration-150 font-medium">
                   Masuk
@@ -317,7 +317,7 @@ export default function Navbar() {
               aria-label="Buka menu navigasi"
               aria-expanded={mobileOpen}
               aria-controls="mobile-menu"
-              className="md:hidden rounded-lg p-2 text-[var(--text-body)] hover:bg-[var(--surface-sunken)] transition-colors duration-150"
+              className="lg:hidden rounded-lg p-2 text-[var(--text-body)] hover:bg-[var(--surface-sunken)] transition-colors duration-150"
             >
               {mobileOpen ? (
                 <svg className="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2.5}>
@@ -343,9 +343,10 @@ export default function Navbar() {
               exit={{ height: 0, opacity: 0 }}
               transition={{ type: 'spring', stiffness: 300, damping: 30 }}
               style={{ overflow: 'hidden' }}
-              className="md:hidden border-t border-[var(--border-subtle)] px-[6px] -mx-[6px]"
+              className="lg:hidden border-t border-[var(--border-subtle)] px-[6px] -mx-[6px]"
             >
               <div className="py-3 space-y-0.5">
+                <p className="px-3 py-1 text-xs font-semibold text-[var(--text-muted)]">Kuliah &amp; Modul</p>
                 {[...modulLinks, ...flatLinks].map(link => {
                   const isActive = pathname === link.href || pathname.startsWith(link.href + '/');
                   return (
@@ -355,6 +356,7 @@ export default function Navbar() {
                       onClick={closeMobile}
                       className={cn(
                         'block px-3 py-2.5 rounded-xl text-sm font-medium transition-[color,background-color] duration-150',
+                        link === flatLinks[0] && 'border-t border-[var(--border-subtle)]',
                         isActive
                           ? 'text-indigo-700 font-semibold bg-indigo-50'
                           : link.href === '/salut'

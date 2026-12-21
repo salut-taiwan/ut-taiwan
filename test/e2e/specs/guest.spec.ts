@@ -32,7 +32,8 @@ test.describe('a visitor without an account', () => {
 
     await page.getByRole('button', { name: /tambah ke keranjang/i }).first().click();
 
-    await expect(page).toHaveURL(/\/login/);
+    await expect(page).toHaveURL(/\/login\?redirect=/);
+    expect(new URL(page.url()).searchParams.get('redirect')).toBe('/modules/mod-priced');
   });
 
   test('is asked to log in before reaching the cart', async ({ page, api }) => {

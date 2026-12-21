@@ -5,7 +5,6 @@ import CheckoutPage from './page';
 import { server } from '@/test/setup/msw';
 import { url } from '@/test/msw/handlers';
 import { push } from '@/test/utils/routerMock';
-import { within } from '@testing-library/react';
 import { renderPage, screen, waitFor } from '@/test/utils/renderWithProviders';
 import * as fx from '@/test/fixtures';
 import type { CartDTO, UserProfileDTO } from '@/types';
