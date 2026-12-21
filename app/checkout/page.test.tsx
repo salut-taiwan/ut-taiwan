@@ -199,6 +199,14 @@ describe('placing the order', () => {
 });
 
 describe('modules the student asked for by hand', () => {
+  test('a manual book alone can be submitted with an empty catalogue cart', async () => {
+    sessionStorage.setItem('cart_custom_items', JSON.stringify([{ code: 'UT1234', name: 'Seni' }]));
+    await show({ cart: fx.cart({ items: [], itemCount: 0 }), profile: withAddress() });
+    const seen = captureCheckout();
+    await placeOrder();
+    await waitFor(() => expect(seen.body?.customItems).toEqual([{ moduleCode: 'UT1234', moduleName: 'Seni' }]));
+  });
+
   test('a request handed over from the cart is submitted with the order', async () => {
     sessionStorage.setItem(
       'cart_custom_items',

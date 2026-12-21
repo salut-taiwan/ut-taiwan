@@ -118,14 +118,14 @@ describe('searching', () => {
     expect(await screen.findByText('MKDU4109')).toBeInTheDocument();
   });
 
-  test('a failing search shows no results rather than breaking the page', async () => {
+  test('a network failure is distinct from a missing book', async () => {
     server.use(http.get(url('/modules/search'), () => HttpResponse.error()));
     await show();
 
     await userEvent.type(searchBox(), 'matematika');
 
     expect(
-      await screen.findByRole('heading', { name: 'Modul tidak ditemukan' }, { timeout: 3000 }),
+      await screen.findByRole('heading', { name: 'Pencarian gagal' }, { timeout: 3000 }),
     ).toBeInTheDocument();
   });
 });

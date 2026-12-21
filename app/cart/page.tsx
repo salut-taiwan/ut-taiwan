@@ -21,7 +21,7 @@ export default function CartPage() {
   const [clearing, setClearing] = useState(false);
   const [showTnC, setShowTnC] = useState(false);
   const [tncAgreed, setTncAgreed] = useState(false);
-  const { refreshCart } = useCart();
+  const { refreshCart, manualBooks, saveBooks } = useCart();
   const { showToast } = useToast();
   const router = useRouter();
 
@@ -90,6 +90,7 @@ export default function CartPage() {
     setClearing(true);
     try {
       const updated = await api.cart.clear() as CartDTO;
+      saveBooks([]);
       setCart(updated);
       await refreshCart();
     } catch {
@@ -106,7 +107,7 @@ export default function CartPage() {
 
   useDismissOnEscape(showTnC, closeTnC);
 
-  const hasModules = cart?.items.some(item => item.itemType !== 'merch');
+  const hasModules = manualBooks.length > 0 || cart?.items.some(item => item.itemType !== 'merch');
   const hasStale = Boolean(cart?.hasStaleItems);
 
   if (loading) return (
@@ -130,7 +131,7 @@ export default function CartPage() {
     </div>
   );
 
-  if (!cart || cart.items.length === 0) {
+  if (!cart || (cart.items.length === 0 && !manualBooks.length)) {
     return (
       <div className="flex flex-col items-center gap-3 text-center py-20 max-w-xs mx-auto">
         <svg className="w-20 h-20 text-[var(--border)]" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={1.25}>
@@ -160,6 +161,17 @@ export default function CartPage() {
         <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
           {/* Items */}
           <div className="lg:col-span-2 space-y-3">
+            {manualBooks.map(book => (
+              <article key={book.code} className="flex items-center justify-between gap-3 rounded-2xl border border-[var(--border-subtle)] bg-[var(--surface)] p-4">
+                <div className="min-w-0 break-words">
+                  <p className="text-xs font-semibold text-[var(--text-muted)]">Permintaan manual · 1 buku</p>
+                  <p className="mt-1 font-mono text-sm">{book.code}</p>
+                  <h2 className="font-semibold">{book.name}</h2>
+                </div>
+                <button type="button" className="text-sm font-medium text-red-600" aria-label={'Hapus ' + book.code}
+                  onClick={() => saveBooks(manualBooks.filter(b => b.code !== book.code))}>Hapus</button>
+              </article>
+            ))}
             {cart.items.map(item => {
               const isStale = Boolean(item.isStale);
               const busyItem = removing === item.id || updatingQty === item.id || converting === item.id;

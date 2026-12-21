@@ -140,3 +140,24 @@ test.describe('signing in', () => {
     await expect(page.getByText('BS')).toBeVisible();
   });
 });
+
+test('a missing book requires a title and survives a reload through checkout', async ({ page, api }) => {
+  await signIn(page);
+  await api({ me: studentProfile });
+  await page.goto('/modules');
+  await page.getByPlaceholder(/Cari kode atau nama modul/).fill('test9999');
+  await page.getByRole('button', { name: /Isi data modul di sini/ }).click();
+  await expect(page.getByLabel('Kode modul', { exact: true })).toHaveValue('TEST9999');
+  const add = page.getByRole('button', { name: 'Tambah ke Keranjang' });
+  await expect(add).toBeDisabled();
+  await page.getByLabel('Nama modul', { exact: true }).fill('Buku pengujian');
+  await add.click();
+  await page.getByRole('link', { name: 'Lihat Keranjang' }).click();
+  await expect(page.getByText('Buku pengujian')).toBeVisible();
+  await page.reload();
+  await expect(page.getByText('Buku pengujian')).toBeVisible();
+  await page.goto('/checkout');
+  await expect(page.getByText(/TEST9999 Buku pengujian/)).toBeVisible();
+  await page.getByRole('button', { name: 'Hapus TEST9999' }).click();
+  await expect(page.getByText(/Tambahkan modul ke keranjang sebelum checkout/)).toBeVisible();
+});

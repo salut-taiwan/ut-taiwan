@@ -108,6 +108,7 @@ export async function stubApi(page: Page, stubs: ApiStubs = {}) {
       const data = stubs.modules ?? [modulePriced];
       return json(route, { data, total: data.length, page: 1, limit: 24 });
     }
+    if (path === '/modules/search') return json(route, []);
     if (path.startsWith('/modules/')) {
       const data = (stubs.modules ?? [modulePriced]) as { id: string }[];
       const found = data.find(m => m.id === path.split('/')[2]);

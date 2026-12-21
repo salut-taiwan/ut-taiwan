@@ -28,7 +28,7 @@ const labelClass = "block text-sm font-medium text-[var(--foreground)] mb-1.5";
 export default function CheckoutPage() {
   const router = useRouter();
   const { user, isLoading: authLoading } = useAuth();
-  const { syncCartCount } = useCart();
+  const { syncCartCount, manualBooks, saveBooks } = useCart();
   const { showToast } = useToast();
   const [cart, setCart] = useState<CartDTO | null>(null);
   const [profileAddressLines, setProfileAddressLines] = useState<string[] | null>(null);
@@ -36,8 +36,9 @@ export default function CheckoutPage() {
   const [submitting, setSubmitting] = useState(false);
   const [profileAddress, setProfileAddress] = useState<ProfileAddress | null>(null);
   const [useProfileAddress, setUseProfileAddress] = useState(false);
-  const [customItems, setCustomItems] = useState<{ code: string; name: string }[]>([]);
+  const [legacyBooks, setLegacyBooks] = useState<{ code: string; name: string }[]>([]);
 
+  const customItems = [...manualBooks, ...legacyBooks];
   const [form, setForm] = useState({
     altName: '',
     altPhone: '',
@@ -58,7 +59,7 @@ export default function CheckoutPage() {
 
     const stored = sessionStorage.getItem('cart_custom_items');
     if (stored) {
-      try { setCustomItems(JSON.parse(stored)); } catch {}
+      try { const old = JSON.parse(stored); if (Array.isArray(old)) setLegacyBooks(old.filter(b => typeof b?.code === 'string' && typeof b.name === 'string')); } catch {}
       sessionStorage.removeItem('cart_custom_items');
     }
 
@@ -132,6 +133,7 @@ export default function CheckoutPage() {
         paymentBank: form.paymentBank,
         customItems: customItems.map(ci => ({ moduleCode: ci.code, moduleName: ci.name || ci.code })),
       });
+      saveBooks([]);
       syncCartCount(0);
       router.push(`/orders/${order.id}?new=1`);
     } catch (err) {
@@ -154,7 +156,7 @@ export default function CheckoutPage() {
     </div>
   );
   const hasModules = customItems.length > 0 || cart?.items.some(item => item.itemType !== 'merch');
-  if (!cart || cart.items.length === 0) {
+  if (!cart || (cart.items.length === 0 && !customItems.length)) {
     return (
       <div className="flex flex-col items-center gap-4 py-20 text-center">
         <svg className="w-16 h-16 text-[var(--border)]" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={1.25}>
@@ -314,7 +316,11 @@ export default function CheckoutPage() {
                       <span className="text-[var(--foreground)] font-medium tabular-nums">-</span>
                       <button
                         type="button"
-                        onClick={() => setCustomItems(prev => prev.filter((_, i) => i !== idx))}
+                        aria-label={'Hapus ' + ci.code}
+                        disabled={submitting}
+                        onClick={() => idx < manualBooks.length
+                          ? saveBooks(manualBooks.filter((_, i) => i !== idx))
+                          : setLegacyBooks(prev => prev.filter((_, i) => i !== idx - manualBooks.length))}
                         className="text-[var(--text-muted)] hover:text-red-400 transition-colors"
                       >
                         <svg className="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2.5}>
