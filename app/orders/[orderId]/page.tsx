@@ -129,6 +129,8 @@ function OrderDetailContent() {
   );
 
   const payment = order.payments?.[0];
+  const hasModules = order.order_items?.some(item => item.item_type !== 'merch');
+  const showMerchPrices = order.order_items?.some(item => item.item_type === 'merch');
   const steps = order.steps ?? [];
   const progressPercent = order.progress_percent ?? 0;
   const currentStep = steps.find(s => s.state === 'current') ?? steps[steps.length - 1];
@@ -145,7 +147,7 @@ function OrderDetailContent() {
       {isNew && (
         <div className="mb-4 flex items-start gap-3 bg-emerald-50 border border-emerald-200 rounded-xl px-4 py-3 text-emerald-800 text-sm animate-[slideDown_200ms_ease-out]">
           <CheckIcon className="w-4 h-4 text-emerald-600 shrink-0 mt-0.5" />
-          Pesanan berhasil dibuat! Kami akan mengkonfirmasi stok dengan Karunika dan mengirimkan instruksi pembayaran melalui email.
+          {hasModules ? 'Permintaan modul diterima. Admin akan mengirim billing resmi melalui chat pribadi.' : 'Pesanan diterima. Instruksi pembayaran akan dikirim melalui email.'}
         </div>
       )}
 
@@ -202,13 +204,13 @@ function OrderDetailContent() {
             <div className="space-y-2 text-sm">
               <div className="flex justify-between">
                 <span className="text-[var(--text-body)]">Status</span>
-                <span className="font-medium">{payment.payment_status_label}</span>
+                <span className="font-medium">{hasModules && order.status === 'pending' ? 'Menunggu konfirmasi' : payment.payment_status_label}</span>
               </div>
               <div className="flex justify-between">
                 <span className="text-[var(--text-body)]">Jumlah</span>
-                <span className="font-bold tabular-nums">{payment.amount_display}</span>
+                <span className="font-bold tabular-nums">{hasModules ? (order.status === 'cancelled' ? '—' : 'Sesuai billing pusat') : payment.amount_display}</span>
               </div>
-              {payment.show_payment_deadline && payment.expires_at_display && (
+              {!hasModules && payment.show_payment_deadline && payment.expires_at_display && (
                 <div className="flex justify-between">
                   <span className="text-[var(--text-body)]">Batas Bayar</span>
                   <span className="text-red-500 font-medium">{payment.expires_at_display}</span>
@@ -223,8 +225,9 @@ function OrderDetailContent() {
             </div>
 
             {/* Payment instructions */}
-            {payment.show_payment_instructions && (
+            {payment.show_payment_instructions && order.status === 'awaiting_payment' && (
               <div className="mt-4 bg-gradient-to-br from-blue-50 to-indigo-50/40 border border-blue-200 rounded-2xl p-5 text-sm text-blue-900 space-y-2">
+                {hasModules ? <p>Bayar sesuai billing yang telah dikirim admin melalui chat pribadi, lalu unggah bukti pembayaran di bawah.</p> : <>
                 <p className="font-semibold mb-3">Harap transfer ke rekening {payment.bank_name}:</p>
                 <div className="flex justify-between">
                   <span className="text-blue-700">Atas nama</span>
@@ -274,6 +277,7 @@ function OrderDetailContent() {
                   </p>
                 </div>
 
+                </>}
                 {/* Bukti Bayar upload */}
                 <div className="mt-4 pt-4 border-t border-blue-200">
                   {payment.proof_path ? (
@@ -323,7 +327,7 @@ function OrderDetailContent() {
             {order.status === 'pending' && (
               <div className="mt-4 bg-[var(--surface-sunken)] border border-[var(--border-subtle)] rounded-xl p-4 text-sm text-[var(--text-body)]">
                 <p className="font-medium text-[var(--foreground)] mb-1">Menunggu verifikasi stok</p>
-                <p>Pesanan Anda sedang diverifikasi stok oleh admin. Instruksi pembayaran akan dikirim melalui email setelah stok dikonfirmasi.</p>
+                <p>{hasModules ? 'Admin memeriksa ketersediaan modul. Tunggu billing resmi melalui chat pribadi.' : 'Instruksi pembayaran akan dikirim melalui email setelah pesanan dikonfirmasi.'}</p>
               </div>
             )}
           </div>
@@ -348,13 +352,13 @@ function OrderDetailContent() {
         <div className="space-y-0">
           <div className="flex items-center text-xs text-[var(--text-muted)] pb-2 border-b border-[var(--border-subtle)]">
             <span className="flex-1">Item</span>
-            <span className="w-24 text-right">Harga Satuan</span>
-            <span className="w-24 text-right ml-4">Subtotal</span>
+            {showMerchPrices && <span className="w-24 text-right">Harga Satuan</span>}
+            {showMerchPrices && <span className="w-24 text-right ml-4">Subtotal</span>}
           </div>
           {order.order_items?.map((item: OrderItemDTO) => {
             const isRejected = item.display_status === 'rejected';
             const isPendingRequest = item.display_status === 'pending_request';
-            const priceVisible = item.price_visible !== false;
+            const priceVisible = item.item_type === 'merch' && item.price_visible !== false;
             return (
               <div key={item.id} className={`flex items-center text-sm py-2.5 border-b border-[var(--border-subtle)] last:border-0 ${isRejected ? 'opacity-60' : ''}`}>
                 <div className="flex items-center gap-2 flex-1 min-w-0 flex-wrap">
@@ -373,16 +377,18 @@ function OrderDetailContent() {
                     <span className="text-[10px] font-semibold px-1.5 py-0.5 rounded-full bg-amber-50 text-amber-700 border border-amber-200 whitespace-nowrap">Menunggu</span>
                   )}
                 </div>
+                {showMerchPrices && <>
                 <span className="w-24 text-right tabular-nums text-[var(--text-body)]">
                   {!priceVisible ? <span className="text-[var(--text-muted)]">-</span> : item.unit_price_display}
                 </span>
                 <span className="w-24 text-right ml-4 font-medium tabular-nums">
                   {!priceVisible ? <span className="text-[var(--text-muted)]">-</span> : <span className="text-[var(--foreground)]">{item.subtotal_display}</span>}
                 </span>
+                </>}
               </div>
             );
           })}
-          <div className="pt-3 space-y-1.5 text-sm border-t border-[var(--border-subtle)]">
+          {hasModules ? <p className="pt-3 text-sm">Pembayaran modul mengikuti billing resmi dari pusat.</p> : <div className="pt-3 space-y-1.5 text-sm border-t border-[var(--border-subtle)]">
             <div className="flex justify-between text-[var(--text-body)]">
               <span>Subtotal Item</span>
               <span className="tabular-nums">{order.subtotal_display}</span>
@@ -410,7 +416,7 @@ function OrderDetailContent() {
               <span>Total</span>
               <span className="text-indigo-700 tabular-nums">{order.total_breakdown?.total_display ?? order.total_amount_display}</span>
             </div>
-          </div>
+          </div>}
         </div>
       </div>
 

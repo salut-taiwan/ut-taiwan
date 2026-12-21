@@ -13,8 +13,6 @@ async function fillNewModule({ code = 'EKMA4111', name = 'Pengantar Bisnis' } = 
   await userEvent.click(screen.getByRole('button', { name: '+ Tambah Modul' }));
   await userEvent.type(screen.getByPlaceholderText('ADBI4201'), code);
   await userEvent.type(screen.getByPlaceholderText('Pengantar Bisnis'), name);
-  await userEvent.type(screen.getByPlaceholderText('25000'), '25000');
-  await userEvent.type(screen.getByPlaceholderText('35000'), '35000');
 }
 
 /** The dialog's own submit — the page's "+ Tambah Modul" only opens it. */
@@ -52,7 +50,7 @@ describe('the module catalogue an admin sees', () => {
     await userEvent.click(saveButton());
 
     await waitFor(() => expect(body?.tbo_code).toBe('EKMA4111'));
-    expect(body!.price_student).toBe(25000);
+    expect(body!.price_student).toBe(0);
   });
 
   test('a rejected creation says why', async () => {

@@ -37,7 +37,7 @@ describe('browsing packages', () => {
     await show();
 
     expect(await screen.findByText('Paket Semester 1')).toBeInTheDocument();
-    expect(screen.getByText(/NT\$10,200/)).toBeInTheDocument();
+    expect(screen.queryByText(/NT\$10,200/)).not.toBeInTheDocument();
   });
 
   test('an empty catalogue does not break the page', async () => {

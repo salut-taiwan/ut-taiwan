@@ -134,13 +134,8 @@ export default function ModuleDetailPage() {
             </dl>
 
             <div className="mb-6 bg-gradient-to-br from-indigo-50 to-indigo-100/50 border border-indigo-100 rounded-2xl p-5">
-              <p className="text-xs text-indigo-500 font-semibold uppercase tracking-wide mb-1">Harga Mahasiswa</p>
-              <p className="text-3xl font-extrabold text-indigo-700 tabular-nums">
-                {priceState === 'needs_price' ? 'Hubungi Kami' : module.price_student_display}
-              </p>
-              {module.price_general && (
-                <p className="text-sm text-[var(--text-muted)] mt-1">Harga Umum: {module.price_general_display}</p>
-              )}
+              <p className="font-semibold">{purchasable ? 'Tersedia di Karunika' : 'Stok tidak tersedia di Karunika'}</p>
+              <p className="text-sm">Nominal pembayaran mengikuti billing resmi yang dikirim admin melalui chat pribadi.</p>
             </div>
 
             <button
@@ -167,10 +162,7 @@ export default function ModuleDetailPage() {
             </button>
             {!purchasable && !added && (
               <p className="mt-2 text-xs text-amber-600">
-                {priceState === 'needs_price'
-                  ? 'Harga modul ini belum tersedia. Admin akan mengkonfirmasi harga sebelum meminta pembayaran.'
-                  : 'Stok sedang tidak tersedia di TBO Karunika. Anda dapat mengajukan permintaan dan admin akan mengkonfirmasi ketersediaannya.'
-                }
+                Stok sedang tidak tersedia. Anda dapat mengajukan permintaan agar admin memeriksa ketersediaannya.
               </p>
             )}
 

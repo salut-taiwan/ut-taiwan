@@ -155,6 +155,7 @@ export default function CheckoutPage() {
       </div>
     </div>
   );
+  const hasModules = customItems.length > 0 || cart?.items.some(item => item.itemType !== 'merch');
   if (!cart || cart.items.length === 0) {
     return (
       <div className="flex flex-col items-center gap-4 py-20 text-center">
@@ -274,8 +275,8 @@ export default function CheckoutPage() {
               <div>
                 <div>
                   <p className="font-semibold mb-1">Instruksi pembayaran</p>
-                  <p>Instruksi pembayaran akan dikirimkan melalui email setelah admin mengkonfirmasi ketersediaan stok. Anda tidak perlu melakukan transfer sekarang.</p>
-                  <a href="/panduan#pembayaran" className="inline-block mt-2 text-xs text-blue-600 hover:underline font-medium">Panduan cara bayar SPP UT &rarr;</a>
+                  <p>{hasModules ? 'Admin akan mengirim billing resmi dari pusat melalui chat pribadi. Setelah membayar, unggah bukti pembayaran di halaman pesanan.' : 'Instruksi pembayaran dikirim melalui email setelah admin mengonfirmasi pesanan.'}</p>
+                  {!hasModules && <a href="/panduan#pembayaran" className="inline-block mt-2 text-xs text-blue-600 hover:underline font-medium">Panduan cara bayar SPP UT &rarr;</a>}
                 </div>
               </div>
             </div>
@@ -301,7 +302,7 @@ export default function CheckoutPage() {
                       )}
                     </span>
                     <span className="text-[var(--foreground)] font-medium whitespace-nowrap tabular-nums">
-                      {item.isRequest && item.subtotal === 0 ? '-' : item.subtotalDisplay}
+                      {item.itemType === 'merch' ? item.subtotalDisplay : 'Menunggu konfirmasi'}
                     </span>
                   </div>
                 ))}
@@ -370,7 +371,7 @@ export default function CheckoutPage() {
                 </div>
               )}
               {/* SALUT upsell / status banner */}
-              {!(user?.is_salut_active) && (
+              {!hasModules && !user?.is_salut_active && (
                 <div className="mb-3">
                   {user?.salut_status === 'pending' ? (
                     <div className="flex items-center gap-2 bg-amber-50 border border-amber-100 rounded-xl px-3 py-2.5 text-xs text-amber-800">
@@ -396,7 +397,7 @@ export default function CheckoutPage() {
                   )}
                 </div>
               )}
-              <div className="border-t border-[var(--border-subtle)] pt-3 mb-5 space-y-1.5 text-sm">
+              {hasModules ? <p className="my-4 text-sm font-medium">Jumlah pembayaran mengikuti billing resmi dari pusat.</p> : <div className="border-t border-[var(--border-subtle)] pt-3 mb-5 space-y-1.5 text-sm">
                 <div className="flex justify-between text-[var(--text-body)]">
                   <span>Subtotal Modul</span>
                   <span className="tabular-nums">{cart.subtotal_display}</span>
@@ -424,7 +425,7 @@ export default function CheckoutPage() {
                     {cart.total_breakdown?.total_display ?? '...'}
                   </span>
                 </div>
-              </div>
+              </div>}
               <button
                 type="submit"
                 disabled={submitting}

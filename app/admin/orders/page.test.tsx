@@ -95,20 +95,21 @@ describe('moving an order along', () => {
   // The status matrix: which action each state offers, and nothing else.
   const at = (status: string) => [fx.order({ status: status as never })];
 
-  test('an order awaiting stock confirmation offers only that', async () => {
+  test('a pending order offers billing and rejection', async () => {
     await show(at('pending'));
+    expect(screen.getByRole('button', { name: 'Tolak pesanan' })).toBeInTheDocument();
     await expandFirstRow();
 
-    expect(screen.getByRole('button', { name: 'Konfirmasi Karunika' })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Tandai billing sudah dikirim' })).toBeInTheDocument();
     expect(screen.queryByRole('button', { name: 'Proses' })).not.toBeInTheDocument();
     expect(screen.queryByRole('button', { name: 'Kirim' })).not.toBeInTheDocument();
   });
 
-  test('an order awaiting payment offers confirming it', async () => {
+  test('an order awaiting proof cannot be marked paid', async () => {
     await show(at('awaiting_payment'));
     await expandFirstRow();
 
-    expect(screen.getByRole('button', { name: 'Konfirmasi Bayar' })).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Konfirmasi Bayar' })).not.toBeInTheDocument();
   });
 
   test('a paid order can be processed or shipped', async () => {
@@ -149,7 +150,7 @@ describe('moving an order along', () => {
     await show(at('cancelled'));
     await expandFirstRow();
 
-    for (const name of ['Proses', 'Kirim', 'Terima', 'Konfirmasi Karunika']) {
+    for (const name of ['Proses', 'Kirim', 'Terima', 'Tandai billing sudah dikirim']) {
       expect(screen.queryByRole('button', { name })).not.toBeInTheDocument();
     }
   });
@@ -209,16 +210,16 @@ describe('moving an order along', () => {
 });
 
 describe('confirming Karunika stock', () => {
-  test('it warns that the customer gets payment instructions', async () => {
+  test('it asks whether the official bill has been sent by chat', async () => {
     // Doing this by accident tells a student to pay for stock nobody checked.
     vi.mocked(globalThis.confirm).mockReturnValue(false);
     await show([fx.order({ status: 'pending' })]);
     await expandFirstRow();
 
-    await userEvent.click(screen.getByRole('button', { name: 'Konfirmasi Karunika' }));
+    await userEvent.click(screen.getByRole('button', { name: 'Tandai billing sudah dikirim' }));
 
     expect(vi.mocked(globalThis.confirm)).toHaveBeenCalledWith(
-      expect.stringMatching(/[Ee]mail/),
+      expect.stringMatching(/chat pribadi/),
     );
     vi.mocked(globalThis.confirm).mockReturnValue(true);
   });
@@ -234,10 +235,10 @@ describe('confirming Karunika stock', () => {
     );
     await expandFirstRow();
 
-    await userEvent.click(screen.getByRole('button', { name: 'Konfirmasi Karunika' }));
+    await userEvent.click(screen.getByRole('button', { name: 'Tandai billing sudah dikirim' }));
 
     await waitFor(() => expect(confirmed).toBe(true));
-    expect(await screen.findByRole('button', { name: 'Konfirmasi Bayar' })).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Tandai billing sudah dikirim' })).not.toBeInTheDocument();
   });
 
   test('a failure is reported rather than moving the order on', async () => {
@@ -249,15 +250,15 @@ describe('confirming Karunika stock', () => {
     );
     await expandFirstRow();
 
-    await userEvent.click(screen.getByRole('button', { name: 'Konfirmasi Karunika' }));
+    await userEvent.click(screen.getByRole('button', { name: 'Tandai billing sudah dikirim' }));
 
     expect(await screen.findByText(/Stok belum tersedia/)).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: 'Konfirmasi Karunika' })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Tandai billing sudah dikirim' })).toBeInTheDocument();
   });
 });
 
 describe('confirming a payment', () => {
-  const awaiting = () => [fx.order({ status: 'awaiting_payment' })];
+  const awaiting = () => [fx.order({ status: 'awaiting_payment', payments: [fx.payment({ proof_path: 'proof.pdf' })] })];
 
   test('it asks first', async () => {
     vi.mocked(globalThis.confirm).mockReturnValue(false);
@@ -387,11 +388,11 @@ describe('pricing a requested module', () => {
 
     await expandFirstRow();
 
-    expect(await screen.findByText('Harga menyusul')).toBeInTheDocument();
+    expect(screen.queryByPlaceholderText('Harga...')).not.toBeInTheDocument();
     expect(screen.queryByText(/Gratis/)).not.toBeInTheDocument();
   });
 
-  test('approving sends the price the admin typed', async () => {
+  test('approval needs no catalogue price', async () => {
     await show([withRequest()]);
     let body: Record<string, unknown> | undefined;
     server.use(
@@ -402,27 +403,13 @@ describe('pricing a requested module', () => {
     );
     await expandFirstRow();
 
-    // Approving is two steps: the first click opens the price field, the
-    // second commits it — an admin cannot approve without naming a price.
     await userEvent.click(await screen.findByRole('button', { name: 'Setujui' }));
-    await userEvent.type(await screen.findByPlaceholderText('Harga...'), '1700');
-    await userEvent.click(screen.getByRole('button', { name: 'OK' }));
 
     await waitFor(() => expect(body).toBeDefined());
     expect(body!.status).toBe('approved');
-    expect(body!.unit_price).toBe(1700);
+    expect(body!.unit_price).toBeUndefined();
   });
 
-  test('an approval cannot be committed without a price', async () => {
-    // The empty-price button stays disabled, which is what stops a request
-    // being approved at zero and shipping as free.
-    await show([withRequest()]);
-    await expandFirstRow();
-
-    await userEvent.click(await screen.findByRole('button', { name: 'Setujui' }));
-
-    expect(screen.getByRole('button', { name: 'OK' })).toBeDisabled();
-  });
 
   test('rejecting sends no price at all', async () => {
     await show([withRequest()]);
@@ -469,10 +456,9 @@ describe('pricing a requested module', () => {
     await expandFirstRow();
 
     await userEvent.click(await screen.findByRole('button', { name: 'Setujui' }));
-    await userEvent.type(await screen.findByPlaceholderText('Harga...'), '1700');
-    await userEvent.click(screen.getByRole('button', { name: 'OK' }));
 
-    expect(await screen.findByText('NT$9,999')).toBeInTheDocument();
+    expect(await screen.findByText('Disetujui')).toBeInTheDocument();
+    expect(screen.queryByText('NT$9,999')).not.toBeInTheDocument();
   });
 });
 
@@ -569,16 +555,6 @@ describe('pricing: the paths around the price field', () => {
       ],
     });
 
-  test('opening the price field can be cancelled', async () => {
-    await show([withRequest()]);
-    await expandFirstRow();
-    await userEvent.click(await screen.findByRole('button', { name: 'Setujui' }));
-
-    await userEvent.click(screen.getByRole('button', { name: '✕' }));
-
-    expect(screen.queryByPlaceholderText('Harga...')).not.toBeInTheDocument();
-    expect(screen.getByRole('button', { name: 'Setujui' })).toBeInTheDocument();
-  });
 
   test('an already-priced request is approved without asking again', async () => {
     // The price field only opens for a zero-priced item.

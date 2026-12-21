@@ -16,12 +16,12 @@ async function show(orders: OrderDTO[] = [fx.order()]) {
 }
 
 describe('the order list', () => {
-  test('each order shows its number, status and total', async () => {
+  test('module orders show billing guidance', async () => {
     await show();
 
     expect(screen.getByText('UT-2026-0001')).toBeInTheDocument();
     expect(screen.getAllByText('Menunggu Pembayaran').length).toBeGreaterThan(0);
-    expect(screen.getByText('NT$2,000')).toBeInTheDocument();
+    expect(screen.getByText('Sesuai billing pusat')).toBeInTheDocument();
   });
 
   test('an order links through to its detail page', async () => {

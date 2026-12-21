@@ -105,7 +105,7 @@ export default function AdminPackagesPage() {
               </div>
               <h3 className="font-semibold text-[var(--foreground)] mb-1">{pkg.name}</h3>
               {pkg.programs && <p className="text-xs text-[var(--text-body)] mb-3">{pkg.programs.name}</p>}
-              <p className="text-sm font-bold text-indigo-700">{pkg.totalPrice_display}</p>
+              <p className="text-sm font-bold text-indigo-700">Billing sesuai konfirmasi pusat</p>
               <p className="text-xs text-[var(--text-muted)]">{(pkg.package_modules || []).length} modul</p>
             </div>
           ))}

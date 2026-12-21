@@ -60,13 +60,13 @@ describe('a programme page', () => {
     expect(await screen.findByText(/ditambahkan ke keranjang/i)).toBeInTheDocument();
   });
 
-  test('an unpriced module is requested rather than added', async () => {
+  test('unavailable modules can be requested', async () => {
     // Calling it "add to cart" would imply it can be paid for.
     await show({
       subjects: [
         subject({
           subject_modules: [
-            { modules: fx.moduleSummary({ price_student: null, price_student_display: null } as never) },
+            { modules: fx.moduleSummary({ is_available: false, price_student: null, price_student_display: null } as never) },
           ],
         }),
       ],
@@ -84,8 +84,6 @@ describe('a programme page', () => {
   });
 
   test('adding a single module says which kind it was', async () => {
-    // An unpriced module goes in as a request; calling that "added to cart"
-    // would imply it can be paid for.
     await show();
     server.use(http.post(url('/cart/items'), () => HttpResponse.json(fx.cart())));
 

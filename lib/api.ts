@@ -450,6 +450,8 @@ export const api = {
       apiFetch(`/payments/${orderId}/confirm`, { method: 'POST' }),
     updateOrderStatus: (orderId: string, status: string) =>
       apiFetch(`/orders/admin/${orderId}/status`, { method: 'PATCH', body: JSON.stringify({ status }) }),
+    rejectOrder: (orderId: string) =>
+      apiFetch(`/orders/admin/${orderId}/reject`, { method: 'POST' }),
     confirmKarunika: (orderId: string) =>
       apiFetch(`/orders/admin/${orderId}/confirm-karunika`, { method: 'POST' }),
     // Returns the whole refreshed order: approving an item rewrites the order

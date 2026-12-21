@@ -109,6 +109,7 @@ export default function CartPage() {
 
   useDismissOnEscape(showTnC, closeTnC);
 
+  const hasModules = cart?.items.some(item => item.itemType !== 'merch');
   const hasStale = Boolean(cart?.hasStaleItems);
 
   if (loading) return (
@@ -175,7 +176,7 @@ export default function CartPage() {
                     <span className="text-[10px] font-bold uppercase tracking-wide bg-amber-100 text-amber-700 px-1.5 py-0.5 rounded-full">Permintaan</span>
                   </div>
                   <p className="text-sm font-medium text-[var(--foreground)] truncate">{ci.name || ci.code}</p>
-                  <p className="text-xs text-[var(--text-muted)] italic">Harga menyusul</p>
+                  <p className="text-xs text-[var(--text-muted)] italic">Menunggu konfirmasi</p>
                 </div>
                 <button
                   onClick={() => setCustomItems(prev => prev.filter((_, i) => i !== idx))}
@@ -218,7 +219,7 @@ export default function CartPage() {
                       )}
                     </div>
                     <p className="text-sm font-medium text-[var(--foreground)] truncate">{displayName}</p>
-                    {item.isPricePending
+                    {!isMerch ? <p className="text-xs">Menunggu konfirmasi</p> : item.isPricePending
                       ? <p className="text-xs text-[var(--text-muted)] italic">Harga menyusul</p>
                       : <p className="text-sm text-[var(--text-body)] tabular-nums">{item.priceSnapshotDisplay} / eks</p>
                     }
@@ -270,7 +271,7 @@ export default function CartPage() {
                   </div>
                   <div className="flex flex-col items-end gap-2 flex-shrink-0">
                     <span className="text-sm font-semibold text-[var(--foreground)] tabular-nums">
-                      {item.isPricePending ? '-' : item.subtotalDisplay}
+                      {isMerch ? item.subtotalDisplay : '—'}
                     </span>
                     <button
                       onClick={() => handleRemove(item.id)}
@@ -297,7 +298,7 @@ export default function CartPage() {
           <div className="lg:col-span-1">
             <div className="bg-[var(--surface)] border border-[var(--border-subtle)] rounded-2xl shadow-[var(--shadow-sm)] p-5 sticky top-24">
               <h2 className="font-semibold text-[var(--foreground)] mb-4">Ringkasan Pesanan</h2>
-              <div className="space-y-2 mb-4 text-sm">
+              {hasModules ? <p className="mb-4 text-sm">Nominal modul mengikuti billing resmi dari pusat. Admin akan mengirimkannya melalui chat pribadi.</p> : <><div className="space-y-2 mb-4 text-sm">
                 <div className="flex justify-between text-[var(--text-body)]">
                   <span>{cart.itemCount} modul</span>
                   <span className="tabular-nums">{cart.subtotal_display}</span>
@@ -312,7 +313,7 @@ export default function CartPage() {
                   <span className="text-[var(--foreground)]">Subtotal</span>
                   <span className="text-2xl font-bold text-indigo-700 tabular-nums">{cart.subtotal_display}</span>
                 </div>
-              </div>
+              </div></>}
               {hasStale && (
                 <p className="text-xs text-red-500 mb-3 text-center">Selesaikan item yang tidak tersedia dulu sebelum checkout.</p>
               )}
@@ -393,7 +394,7 @@ export default function CartPage() {
               </div>
               <div>
                 <p className="font-semibold text-[var(--foreground)] mb-1">4. Penentuan Harga</p>
-                <p>Harga yang tertera adalah harga per eksemplar pada saat pemesanan. Harga dapat berubah sewaktu-waktu mengikuti kebijakan distributor (TBO Karunika).</p>
+                <p>Nominal modul dan instruksi pembayaran mengikuti billing resmi dari pusat.</p>
               </div>
               <div>
                 <p className="font-semibold text-[var(--foreground)] mb-1">5. Perbedaan Biaya Mahasiswa SALUT dan Non-SALUT</p>
@@ -407,7 +408,7 @@ export default function CartPage() {
               </div>
               <div>
                 <p className="font-semibold text-[var(--foreground)] mb-1">6. Pembayaran</p>
-                <p>Pembayaran dilakukan melalui metode yang tersedia di platform ini. Pesanan akan diproses setelah pembayaran dikonfirmasi. Batas waktu pembayaran adalah <span className="font-medium">5 × 24 jam</span> sejak pesanan dibuat.</p>
+                <p>{hasModules ? 'Admin menyampaikan billing melalui chat pribadi. Setelah membayar sesuai billing, unggah bukti di halaman pesanan.' : 'Ikuti instruksi pembayaran pada halaman pesanan.'}</p>
               </div>
               <div>
                 <p className="font-semibold text-[var(--foreground)] mb-1">7. Kebijakan Pengembalian Dana</p>

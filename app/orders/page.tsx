@@ -106,10 +106,10 @@ export default function OrdersPage() {
               <div className="flex items-center gap-2">
                 {order.payments?.[0] && (
                   <span className={`text-xs font-semibold px-2.5 py-0.5 rounded-full ${PAYMENT_COLORS[order.payments[0].status] || 'bg-[var(--surface-sunken)] border border-[var(--border)] text-[var(--text-body)]'}`}>
-                    {order.payments[0].payment_status_label}
+                    {order.order_kind !== 'merch' && order.status === 'pending' ? 'Menunggu billing' : order.payments[0].payment_status_label}
                   </span>
                 )}
-                <span className="font-semibold text-[var(--foreground)] tabular-nums">{order.total_amount_display}</span>
+                <span className="font-semibold text-[var(--foreground)] tabular-nums">{order.order_kind === 'merch' ? order.total_amount_display : order.status === 'pending' ? 'Menunggu konfirmasi' : order.status === 'cancelled' ? '—' : 'Sesuai billing pusat'}</span>
               </div>
             </div>
           </Link>

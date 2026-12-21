@@ -9,7 +9,7 @@ import Link from 'next/link';
 import { useToast } from '@/components/ui/Toast';
 import { useCart } from '@/lib/cart';
 import { cn } from '@/lib/utils';
-import { isModulePurchasable, modulePriceState } from '@/lib/modulePricing';
+import { isModulePurchasable } from '@/lib/modulePricing';
 
 const SEMESTERS = [1, 2, 3, 4, 5, 6, 7, 8];
 
@@ -230,12 +230,7 @@ function SubjectCard({ subject, onAddToCart, addingModule }: { subject: SubjectD
               </div>
               <div className="flex items-center gap-4 ml-4 flex-shrink-0">
                 <span className="text-sm font-semibold tabular-nums">
-                  {modulePriceState(mod) === 'needs_price'
-                    ? <span className="text-[var(--text-muted)]">Hubungi Kami</span>
-                    : mod.is_available
-                      ? <span className="text-[var(--foreground)]">{mod.price_student_display}</span>
-                      : <span className="text-[var(--text-muted)] line-through">{mod.price_student_display}</span>
-                  }
+                  {mod.is_available ? 'Tersedia' : 'Stok tidak tersedia'}
                 </span>
                 <button
                   onClick={() => onAddToCart(mod.id, !isModulePurchasable(mod))}

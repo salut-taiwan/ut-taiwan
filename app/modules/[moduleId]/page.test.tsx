@@ -21,11 +21,11 @@ async function show(module: unknown = fx.moduleSummary(), { as }: { as?: 'studen
 }
 
 describe('a module page', () => {
-  test('it shows the module and its price', async () => {
+  test('it shows the module without a price', async () => {
     await show();
 
     expect(await screen.findByRole('heading', { name: 'Bahasa Inggris I' })).toBeInTheDocument();
-    expect(screen.getAllByText(/NT\$1,700/).length).toBeGreaterThan(0);
+    expect(screen.queryByText(/NT\$1,700/)).not.toBeInTheDocument();
   });
 
   test('a module that does not exist says so', async () => {
@@ -50,10 +50,8 @@ describe('a module page', () => {
     expect(await screen.findByText('Ditambahkan ke Keranjang!')).toBeInTheDocument();
   });
 
-  test('an unpriced module is added as a request instead', async () => {
-    // It cannot be bought until an admin prices it, and calling that "add to
-    // cart" would imply it can.
-    await show(fx.moduleSummary({ price_student: null, price_student_display: null } as never));
+  test('an unavailable module can be requested', async () => {
+    await show(fx.moduleSummary({ is_available: false, price_student: null, price_student_display: null } as never));
 
     expect(
       await screen.findByRole('button', { name: 'Tambahkan sebagai Permintaan' }),
