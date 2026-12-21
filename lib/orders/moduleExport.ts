@@ -6,6 +6,11 @@ const sheetNamespace = 'http://schemas.openxmlformats.org/spreadsheetml/2006/mai
 const relNamespace = 'http://schemas.openxmlformats.org/officeDocument/2006/relationships';
 const packageNamespace = 'http://schemas.openxmlformats.org/package/2006';
 
+function xmlBytes(xml: string) {
+  // Normalize TextEncoder output from embedded browsers to the current realm.
+  return Uint8Array.from(strToU8(xml));
+}
+
 function escapeXml(text: string) {
   return text.replace(/[\u0000-\u0008\u000b\u000c\u000e-\u001f]/g, '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
 }
@@ -51,12 +56,12 @@ export function moduleWorkbook(orders: OrderDTO[]) {
     { name: 'Rekap pusat', xml: worksheet(summary, [18, 55, 20]) },
   ];
   const files: Record<string, Uint8Array> = {
-    '[Content_Types].xml': strToU8(`<Types xmlns="${packageNamespace}/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Override PartName="/xl/workbook.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet.main+xml"/>${sheets.map((_, i) => `<Override PartName="/xl/worksheets/sheet${i + 1}.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml"/>`).join('')}</Types>`),
-    '_rels/.rels': strToU8(`<Relationships xmlns="${packageNamespace}/relationships"><Relationship Id="rId1" Type="${relNamespace}/officeDocument" Target="xl/workbook.xml"/></Relationships>`),
-    'xl/workbook.xml': strToU8(`<workbook xmlns="${sheetNamespace}" xmlns:r="${relNamespace}"><sheets>${sheets.map((s, i) => `<sheet name="${s.name}" sheetId="${i + 1}" r:id="rId${i + 1}"/>`).join('')}</sheets></workbook>`),
-    'xl/_rels/workbook.xml.rels': strToU8(`<Relationships xmlns="${packageNamespace}/relationships">${sheets.map((_, i) => `<Relationship Id="rId${i + 1}" Type="${relNamespace}/worksheet" Target="worksheets/sheet${i + 1}.xml"/>`).join('')}</Relationships>`),
+    '[Content_Types].xml': xmlBytes(`<Types xmlns="${packageNamespace}/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Override PartName="/xl/workbook.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet.main+xml"/>${sheets.map((_, i) => `<Override PartName="/xl/worksheets/sheet${i + 1}.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml"/>`).join('')}</Types>`),
+    '_rels/.rels': xmlBytes(`<Relationships xmlns="${packageNamespace}/relationships"><Relationship Id="rId1" Type="${relNamespace}/officeDocument" Target="xl/workbook.xml"/></Relationships>`),
+    'xl/workbook.xml': xmlBytes(`<workbook xmlns="${sheetNamespace}" xmlns:r="${relNamespace}"><sheets>${sheets.map((s, i) => `<sheet name="${s.name}" sheetId="${i + 1}" r:id="rId${i + 1}"/>`).join('')}</sheets></workbook>`),
+    'xl/_rels/workbook.xml.rels': xmlBytes(`<Relationships xmlns="${packageNamespace}/relationships">${sheets.map((_, i) => `<Relationship Id="rId${i + 1}" Type="${relNamespace}/worksheet" Target="worksheets/sheet${i + 1}.xml"/>`).join('')}</Relationships>`),
   };
-  sheets.forEach((sheet, i) => { files[`xl/worksheets/sheet${i + 1}.xml`] = strToU8(sheet.xml); });
+  sheets.forEach((sheet, i) => { files[`xl/worksheets/sheet${i + 1}.xml`] = xmlBytes(sheet.xml); });
   return zipSync(files);
 }
 

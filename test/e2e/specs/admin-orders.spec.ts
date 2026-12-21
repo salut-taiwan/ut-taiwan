@@ -120,39 +120,50 @@ test.describe('resolving a request item', () => {
     })],
   });
 
-  test('an unpriced request asks for a price before it can be approved', async ({ page, api }) => {
+  test('a request can be approved without entering a price', async ({ page, api, dialogs }) => {
     await openAdmin(page, api, [withPendingRequest()]);
-
+    await page.route('**/api/orders/admin/*/items/*/request-status', async route => {
+      const approved = item({ id: 'oi-req', is_request: true, request_status: 'approved' });
+      await route.fulfill({ json: { order: order({ order_items: [approved] }) } });
+    });
     await page.getByRole('button', { name: /permintaan pending/i }).click();
     await page.getByRole('button', { name: 'Setujui' }).click();
-
-    await expect(page.getByPlaceholder('Harga...')).toBeVisible();
-    await expect(page.getByRole('button', { name: 'OK' })).toBeDisabled();
+    await expect(page.getByText('Disetujui')).toBeVisible();
+    expect(dialogs.messages[0]).toMatch(/Setujui/);
+    await expect(page.getByPlaceholder('Harga...')).toHaveCount(0);
   });
 
-  test('the price must be a positive number', async ({ page, api }) => {
+  test('a pending order can be rejected even when the only item is a request', async ({ page, api, dialogs }) => {
     await openAdmin(page, api, [withPendingRequest()]);
-    await page.getByRole('button', { name: /permintaan pending/i }).click();
-    await page.getByRole('button', { name: 'Setujui' }).click();
+    let rejected = false;
+    await page.route('**/api/orders/admin/*/reject', async route => {
+      rejected = true;
+      await route.fulfill({ json: {} });
+    });
+    await page.getByRole('button', { name: 'Tolak pesanan' }).click();
+    await expect.poll(() => rejected).toBe(true);
+    expect(dialogs.messages[0]).toContain('UT-2026-10001');
+  });
 
-    await page.getByPlaceholder('Harga...').fill('0');
-    await expect(page.getByRole('button', { name: 'OK' })).toBeDisabled();
-
-    await page.getByPlaceholder('Harga...').fill('65000');
-    await expect(page.getByRole('button', { name: 'OK' })).toBeEnabled();
+  test('the Excel export is scoped to the selected month', async ({ page, api }) => {
+    await openAdmin(page, api, [order({ users: { name: 'Budi' } }),
+      order({ id: 'o-2', order_number: 'UT-2026-10002', created_at: '2026-04-02T05:00:00Z', users: { name: 'Ani' } })]);
+    const april = page.locator('section').filter({ has: page.getByRole('heading', { name: /April 2026/ }) }).last();
+    const download = page.waitForEvent('download');
+    await april.getByRole('button', { name: /Ekspor Excel/ }).click();
+    expect((await download).suggestedFilename()).toBe('Permintaan-Modul-2026-04.xlsx');
   });
 
   test('stock cannot be confirmed while a request is still open', async ({ page, api }) => {
-    // Confirming would email the customer a total that is about to change.
     await openAdmin(page, api, [withPendingRequest()]);
 
-    await expect(page.getByRole('button', { name: /konfirmasi karunika/i })).toBeDisabled();
+    await expect(page.getByRole('button', { name: /tandai billing sudah dikirim/i })).toBeDisabled();
   });
 
   test('with nothing outstanding, stock can be confirmed', async ({ page, api }) => {
     await openAdmin(page, api, [order()]);
 
-    await expect(page.getByRole('button', { name: /konfirmasi karunika/i })).toBeEnabled();
+    await expect(page.getByRole('button', { name: /tandai billing sudah dikirim/i })).toBeEnabled();
   });
 });
 
@@ -175,7 +186,7 @@ test.describe('confirmations are asked for, and respected', () => {
     await page.goto('/admin/orders');
 
     dialogs.declineNext();
-    await page.getByRole('button', { name: /konfirmasi karunika/i }).click();
+    await page.getByRole('button', { name: /tandai billing sudah dikirim/i }).click();
     await page.waitForTimeout(300);
 
     expect(called).toBe(false);
@@ -202,9 +213,9 @@ test.describe('confirmations are asked for, and respected', () => {
     });
     await page.goto('/admin/orders');
 
-    await page.getByRole('button', { name: /konfirmasi karunika/i }).click();
+    await page.getByRole('button', { name: /tandai billing sudah dikirim/i }).click();
     await expect.poll(() => called).toBe(true);
-    expect(dialogs.messages[0]).toMatch(/karunika/i);
+    expect(dialogs.messages[0]).toMatch(/chat pribadi/i);
   });
 });
 
@@ -221,7 +232,7 @@ test.describe('what the desk shows about money', () => {
 
     await page.getByRole('button', { name: /permintaan pending/i }).click();
 
-    await expect(page.getByText('Harga menyusul')).toBeVisible();
+    await expect(page.getByText('Menunggu konfirmasi', { exact: true })).toBeVisible();
     await expect(page.getByText('Gratis')).toHaveCount(0);
   });
 

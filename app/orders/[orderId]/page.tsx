@@ -147,7 +147,7 @@ function OrderDetailContent() {
       {isNew && (
         <div className="mb-4 flex items-start gap-3 bg-emerald-50 border border-emerald-200 rounded-xl px-4 py-3 text-emerald-800 text-sm animate-[slideDown_200ms_ease-out]">
           <CheckIcon className="w-4 h-4 text-emerald-600 shrink-0 mt-0.5" />
-          {hasModules ? 'Permintaan modul diterima. Admin akan mengirim billing resmi melalui chat pribadi.' : 'Pesanan diterima. Instruksi pembayaran akan dikirim melalui email.'}
+          {hasModules ? 'Pesanan modul berhasil dibuat. Admin akan mengirim billing resmi melalui chat pribadi.' : 'Pesanan berhasil dibuat. Instruksi pembayaran akan dikirim melalui email.'}
         </div>
       )}
 

@@ -91,6 +91,26 @@ describe('splitting jackets from modules', () => {
   });
 });
 
+describe('monthly module queue', () => {
+  test('rejecting refreshes the queue with the cancelled order', async () => {
+    const pending = fx.order({ status: 'pending' });
+    await show([pending]);
+    server.use(
+      http.post(url('/orders/admin/:id/reject'), () => HttpResponse.json({})),
+      http.get(url('/orders/admin/all'), () => HttpResponse.json([{ ...pending, status: 'cancelled', status_label: 'Dibatalkan' }])),
+    );
+    await userEvent.click(screen.getByRole('button', { name: 'Tolak pesanan' }));
+    expect(await screen.findByText('Dibatalkan')).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Tolak pesanan' })).not.toBeInTheDocument();
+  });
+
+  test('an export with no open requests explains why there is no file', async () => {
+    await show([fx.order({ status: 'cancelled' })]);
+    await userEvent.click(screen.getByRole('button', { name: /Ekspor Excel/ }));
+    expect(await screen.findByText(/Tidak ada permintaan modul/)).toBeInTheDocument();
+  });
+});
+
 describe('moving an order along', () => {
   // The status matrix: which action each state offers, and nothing else.
   const at = (status: string) => [fx.order({ status: status as never })];
