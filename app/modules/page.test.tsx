@@ -20,12 +20,12 @@ const searchBox = () => screen.getByPlaceholderText(/Cari kode atau nama modul/)
 afterEach(() => vi.useRealTimers());
 
 describe('browsing the catalogue', () => {
-  test('modules are listed with their code and availability', async () => {
+  test('modules are listed with their code and billing source', async () => {
     await show();
 
     expect(await screen.findByText('MKDU4109')).toBeInTheDocument();
     expect(screen.queryByText('NT$1,700')).not.toBeInTheDocument();
-    expect(screen.getByText(/Tersedia · Billing dari pusat/)).toBeInTheDocument();
+    expect(screen.getByText(/Permintaan modul · Billing dari pusat/)).toBeInTheDocument();
   });
 
   test('an empty catalogue says so', async () => {
