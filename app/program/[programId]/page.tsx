@@ -9,7 +9,6 @@ import Link from 'next/link';
 import { useToast } from '@/components/ui/Toast';
 import { useCart } from '@/lib/cart';
 import { cn } from '@/lib/utils';
-import { isModulePurchasable } from '@/lib/modulePricing';
 
 const SEMESTERS = [1, 2, 3, 4, 5, 6, 7, 8];
 
@@ -57,14 +56,7 @@ export default function ProgramDetailPage() {
       const results = await Promise.allSettled(unique.map(m => api.cart.addItem(m.id)));
       const added = results.filter(r => r.status === 'fulfilled').length;
       if (added === 0) { showToast('Gagal menambahkan modul', 'error'); return; }
-      const requestCount = unique
-        .filter((m, i) => results[i].status === 'fulfilled' && !isModulePurchasable(m))
-        .length;
-      const normalCount = added - requestCount;
-      const msg = requestCount > 0
-        ? `${normalCount} modul ditambahkan, ${requestCount} sebagai permintaan`
-        : `${added} modul ditambahkan ke keranjang!`;
-      showToast(msg);
+      showToast(`${added} modul ditambahkan ke keranjang!`);
       await refreshCart();
     } catch (err) {
       showToast('Gagal menambahkan modul', 'error');
@@ -73,13 +65,13 @@ export default function ProgramDetailPage() {
     }
   }
 
-  async function handleAddModuleToCart(moduleId: string, isRequest: boolean) {
+  async function handleAddModuleToCart(moduleId: string) {
     if (!user) { window.location.href = '/login'; return; }
     setAddingModule(moduleId);
     try {
       const cart = await api.cart.addItem(moduleId);
       syncCartCount(cart.itemCount);
-      showToast(isRequest ? 'Modul ditambahkan sebagai permintaan!' : 'Modul ditambahkan ke keranjang!');
+      showToast('Modul ditambahkan ke keranjang!');
     } catch (err) {
       showToast('Gagal menambahkan modul', 'error');
     } finally {
@@ -190,7 +182,7 @@ export default function ProgramDetailPage() {
   );
 }
 
-function SubjectCard({ subject, onAddToCart, addingModule }: { subject: SubjectDTO; onAddToCart: (id: string, isRequest: boolean) => void; addingModule: string | null }) {
+function SubjectCard({ subject, onAddToCart, addingModule }: { subject: SubjectDTO; onAddToCart: (id: string) => void; addingModule: string | null }) {
   const [expanded, setExpanded] = useState(true);
   const modules = (subject.subject_modules || []).map(sm => sm.modules);
 
@@ -230,20 +222,18 @@ function SubjectCard({ subject, onAddToCart, addingModule }: { subject: SubjectD
               </div>
               <div className="flex items-center gap-4 ml-4 flex-shrink-0">
                 <span className="text-sm font-semibold tabular-nums">
-                  {mod.is_available ? 'Tersedia' : 'Stok tidak tersedia'}
+                  Permintaan modul
                 </span>
                 <button
-                  onClick={() => onAddToCart(mod.id, !isModulePurchasable(mod))}
+                  onClick={() => onAddToCart(mod.id)}
                   disabled={addingModule === mod.id}
                   className={`inline-flex items-center gap-1 text-xs px-3 py-2 rounded-lg disabled:opacity-50 transition-[background-color,transform] duration-150 font-semibold active:scale-[0.98] min-h-[32px] ${
-                    isModulePurchasable(mod)
-                      ? 'bg-indigo-600 text-slate-900 hover:bg-indigo-700'
-                      : 'bg-amber-500 text-slate-900 hover:bg-amber-600'
+                    'bg-indigo-600 text-slate-900 hover:bg-indigo-700'
                   }`}
                 >
                   {addingModule === mod.id
                     ? <><span className="border-2 border-white border-t-transparent rounded-full animate-spin w-3 h-3" /> Menambahkan...</>
-                    : isModulePurchasable(mod) ? 'Tambah' : 'Minta'
+                    : 'Tambah'
                   }
                 </button>
               </div>

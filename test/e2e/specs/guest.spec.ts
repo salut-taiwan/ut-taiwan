@@ -14,7 +14,7 @@ test.describe('a visitor without an account', () => {
 
     await expect(page.getByText('MKDU4109')).toBeVisible();
     await expect(page.getByText('Rp 50.000')).toHaveCount(0);
-    await expect(page.getByText(/Tersedia · Billing dari pusat/)).toBeVisible();
+    await expect(page.getByText(/Permintaan modul · Billing dari pusat/)).toBeVisible();
   });
 
   test('is sent to log in when they try to add something to a cart', async ({ page, api }) => {
@@ -75,7 +75,7 @@ test.describe('the catalogue is honest about price and stock', () => {
 
     await page.goto('/modules');
 
-    await expect(page.getByText(/Tersedia · Billing dari pusat/)).toBeVisible();
+    await expect(page.getByText(/Permintaan modul · Billing dari pusat/)).toBeVisible();
     await expect(page.getByText('Gratis')).toHaveCount(0);
     await expect(page.getByRole('button', { name: 'Tambah ke Keranjang' })).toBeVisible();
   });
@@ -85,9 +85,9 @@ test.describe('the catalogue is honest about price and stock', () => {
 
     await page.goto('/modules');
 
-    await expect(page.getByText(/Stok tidak tersedia/)).toBeVisible();
+    await expect(page.getByText(/Permintaan modul/)).toBeVisible();
     await expect(page.getByText('Rp 50.000')).toHaveCount(0);
-    await expect(page.getByRole('button', { name: 'Minta Buku Ini' })).toBeVisible();
+    await expect(page.getByRole('button', { name: 'Tambah ke Keranjang' })).toBeVisible();
   });
 
   test('a priced, in-stock module can be bought outright', async ({ page, api }) => {

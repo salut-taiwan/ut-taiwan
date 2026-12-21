@@ -53,7 +53,7 @@ test.describe.serial('a signed-in student, against the real API', () => {
     await page.goto('/orders');
     await page.getByText(/^UT-/).first().click();
 
-    await expect(page.getByText(/Menunggu verifikasi stok/)).toBeVisible();
+    await expect(page.getByText(/Menunggu billing dari pusat/)).toBeVisible();
   });
 
   test('sees their own orders', async ({ page }) => {

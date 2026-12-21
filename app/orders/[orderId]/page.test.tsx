@@ -156,8 +156,8 @@ describe('paying for it', () => {
     expect(screen.getByAltText('QRIS UT Taiwan')).toBeInTheDocument();
   });
 
-  test('an order still being stock-checked shows no bank details yet', async () => {
-    // Paying before stock is confirmed is what causes the refund requests.
+  test('an order waiting for billing shows no bank details yet', async () => {
+    // Paying before receiving billing is what causes the refund requests.
     await show(
       fx.order({
         status: 'pending',
@@ -165,7 +165,7 @@ describe('paying for it', () => {
       }),
     );
 
-    expect(screen.getByText(/Menunggu verifikasi stok/)).toBeInTheDocument();
+    expect(screen.getByText(/Menunggu billing dari pusat/)).toBeInTheDocument();
     expect(screen.queryByText('1234567890')).not.toBeInTheDocument();
   });
 });

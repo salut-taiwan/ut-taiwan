@@ -41,7 +41,7 @@ describe('ModuleCard', () => {
 
   test('a module with price 0 is unpriced, not free', () => {
     render(<ModuleCard module={moduleFixture({ price_student: 0, price_student_display: 'Gratis' })} />);
-    expect(screen.getByText(/Tersedia/)).toBeInTheDocument();
+    expect(screen.getByText(/Permintaan modul/)).toBeInTheDocument();
     expect(screen.queryByText('Gratis')).not.toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'Tambah ke Keranjang' })).toBeInTheDocument();
   });
@@ -49,7 +49,7 @@ describe('ModuleCard', () => {
   test('an out-of-stock module must be requested', () => {
     render(<ModuleCard module={moduleFixture({ is_available: false })} />);
     expect(screen.queryByText('Rp 50.000')).not.toBeInTheDocument();
-    expect(screen.getByRole('button', { name: 'Minta Buku Ini' })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Tambah ke Keranjang' })).toBeInTheDocument();
   });
 
   test('an available module can be added without a price', async () => {

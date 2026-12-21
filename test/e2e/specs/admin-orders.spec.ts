@@ -154,10 +154,10 @@ test.describe('resolving a request item', () => {
     expect((await download).suggestedFilename()).toBe('Permintaan-Modul-2026-04.xlsx');
   });
 
-  test('stock cannot be confirmed while a request is still open', async ({ page, api }) => {
+  test('billing can proceed with legacy module requests', async ({ page, api }) => {
     await openAdmin(page, api, [withPendingRequest()]);
 
-    await expect(page.getByRole('button', { name: /tandai billing sudah dikirim/i })).toBeDisabled();
+    await expect(page.getByRole('button', { name: /tandai billing sudah dikirim/i })).toBeEnabled();
   });
 
   test('with nothing outstanding, stock can be confirmed', async ({ page, api }) => {

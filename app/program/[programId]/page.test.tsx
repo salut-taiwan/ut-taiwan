@@ -72,9 +72,9 @@ describe('a programme page', () => {
       ],
     });
     server.use(http.post(url('/cart/items'), () => HttpResponse.json(fx.cart())));
-    await userEvent.click(await screen.findByRole('button', { name: 'Minta' }));
+    await userEvent.click(await screen.findByRole('button', { name: 'Tambah' }));
 
-    expect(await screen.findByText(/sebagai permintaan/i)).toBeInTheDocument();
+    expect(await screen.findByText(/ditambahkan ke keranjang/i)).toBeInTheDocument();
   });
 
   test('a semester with no modules yet does not break the page', async () => {
