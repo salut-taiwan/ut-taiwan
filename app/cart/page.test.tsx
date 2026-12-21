@@ -289,3 +289,12 @@ describe('a visitor who is not signed in', () => {
     await waitFor(() => expect(location.href).toBe('/login'));
   });
 });
+
+test('a manual book can be removed without changing the catalogue selection', async () => {
+  sessionStorage.setItem('salut:manual-books:u-1', JSON.stringify([{ code: 'D1004', name: 'Buku D' }]));
+  await show();
+  await userEvent.click(await screen.findByRole('button', { name: 'Hapus D1004' }));
+  expect(screen.queryByText('Buku D')).not.toBeInTheDocument();
+  expect(screen.getByText('Bahasa Inggris I')).toBeVisible();
+  expect(sessionStorage.getItem('salut:manual-books:u-1')).toBeNull();
+});
