@@ -47,7 +47,9 @@ export default function ModulesPage() {
   return (
     <div>
       <h1 className="text-3xl font-bold text-[var(--foreground)] mb-2">Semua Modul</h1>
-      <p className="text-[var(--text-body)] mb-6">Cari dan temukan bahan ajar Universitas Terbuka</p>
+      <p className="text-[var(--text-body)] mb-6">Cari modul dengan kode bahan ajar atau judul buku. Cocokkan edisinya sebelum memesan.</p>
+      <p className="mb-5 text-sm text-[var(--text-body)]">
+        Belum tahu kode buku? Buka <a className="font-semibold underline underline-offset-2" href="https://www.ut.ac.id/katalog/" target="_blank" rel="noopener noreferrer">Katalog Kurikulum UT</a> dan cari program studi Anda. Lihat kolom <strong>Kode Bahan Ajar</strong>. Kodenya bisa berbeda dari kode mata kuliah.</p>
 
       {/* Search */}
       <div className="relative mb-8">

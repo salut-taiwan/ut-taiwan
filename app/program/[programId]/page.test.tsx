@@ -5,7 +5,7 @@ import ProgramDetailPage from './page';
 import { server } from '@/test/setup/msw';
 import { url } from '@/test/msw/handlers';
 import { setParams } from '@/test/utils/routerMock';
-import { renderPage, screen, waitFor } from '@/test/utils/renderWithProviders';
+import { renderPage, screen } from '@/test/utils/renderWithProviders';
 import * as fx from '@/test/fixtures';
 
 const subject = (over = {}) => ({
@@ -13,6 +13,7 @@ const subject = (over = {}) => ({
   code: 'MKDU4109',
   name: 'Bahasa Inggris',
   semester_hint: 1,
+  sks: 3,
   subject_modules: [{ modules: fx.moduleSummary() }],
   ...over,
 });
@@ -31,11 +32,11 @@ async function show({ program = { id: 'pr-1', code: 'S1SI', name: 'Sistem Inform
 }
 
 describe('a programme page', () => {
-  test('it shows the programme and its modules', async () => {
+  test('it shows courses without purchase controls', async () => {
     await show();
 
     expect(await screen.findByRole('heading', { name: 'Sistem Informasi' })).toBeInTheDocument();
-    // The code appears on the subject heading and on its module card.
+    expect(screen.queryByRole('button', { name: /Tambah/i })).not.toBeInTheDocument();
     expect((await screen.findAllByText('MKDU4109')).length).toBeGreaterThan(0);
   });
 
@@ -45,110 +46,21 @@ describe('a programme page', () => {
     expect(await screen.findByText('Program tidak ditemukan')).toBeInTheDocument();
   });
 
-  test('a purchasable module can be added on its own', async () => {
-    await show();
-    let body: { moduleId?: string } | undefined;
-    server.use(
-      http.post(url('/cart/items'), async ({ request }) => {
-        body = (await request.json()) as { moduleId?: string };
-        return HttpResponse.json(fx.cart());
-      }),
-    );
-    await userEvent.click(await screen.findByRole('button', { name: 'Tambah' }));
-
-    await waitFor(() => expect(body?.moduleId).toBe('m-1'));
-    expect(await screen.findByText(/ditambahkan ke keranjang/i)).toBeInTheDocument();
+  test('a course without a book still displays its credits and name', async () => {
+    await show({ subjects: [subject({ subject_modules: [], semester_hint: 2 })] });
+    expect(await screen.findByText('Bahasa Inggris')).toBeVisible();
+    expect(screen.getByText('1 mata kuliah di Semester 2')).toBeVisible();
+    expect(screen.queryByText(/Belum ada data modul/i)).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: /Tambah/i })).not.toBeInTheDocument();
   });
 
-  test('unavailable modules can be requested', async () => {
-    // Calling it "add to cart" would imply it can be paid for.
-    await show({
-      subjects: [
-        subject({
-          subject_modules: [
-            { modules: fx.moduleSummary({ is_available: false, price_student: null, price_student_display: null } as never) },
-          ],
-        }),
-      ],
-    });
-    server.use(http.post(url('/cart/items'), () => HttpResponse.json(fx.cart())));
-    await userEvent.click(await screen.findByRole('button', { name: 'Tambah' }));
-
-    expect(await screen.findByText(/ditambahkan ke keranjang/i)).toBeInTheDocument();
-  });
-
-  test('a semester with no modules yet does not break the page', async () => {
-    await show({ subjects: [subject({ subject_modules: [] })] });
-
-    expect(await screen.findByRole('heading', { name: 'Sistem Informasi' })).toBeInTheDocument();
-  });
-
-  test('adding a single module says which kind it was', async () => {
-    await show();
-    server.use(http.post(url('/cart/items'), () => HttpResponse.json(fx.cart())));
-
-    await userEvent.click(await screen.findByRole('button', { name: 'Tambah' }));
-
-    expect(await screen.findByText(/ditambahkan/i)).toBeInTheDocument();
-  });
-
-  test('a failed add is reported rather than looking successful', async () => {
-    await show();
-    server.use(
-      http.post(url('/cart/items'), () => HttpResponse.json({ error: 'boom' }, { status: 500 })),
-    );
-
-    await userEvent.click(await screen.findByRole('button', { name: 'Tambah' }));
-
-    expect(await screen.findByText(/Gagal menambahkan modul/)).toBeInTheDocument();
-  });
-
-  test('a signed-out visitor is sent to log in rather than silently failing', async () => {
-    const location = { href: '' } as Location;
-    Object.defineProperty(window, 'location', { value: location, writable: true });
-    setParams({ programId: 'pr-1' });
-    server.use(
-      http.get(url('/catalog/programs/:id'), () =>
-        HttpResponse.json({ id: 'pr-1', code: 'S1SI', name: 'Sistem Informasi' }),
-      ),
-      http.get(url('/catalog/programs/:id/subjects'), () => HttpResponse.json([subject()])),
-    );
-    renderPage(<ProgramDetailPage />);
-    await screen.findByRole('heading', { name: 'Sistem Informasi' });
-
-    await userEvent.click(await screen.findByRole('button', { name: 'Tambah' }));
-
-    await waitFor(() => expect(location.href).toBe('/login'));
-  });
-
-  test('a whole semester failing entirely is reported', async () => {
-    await show();
-    server.use(
-      http.post(url('/cart/items'), () => HttpResponse.json({ error: 'boom' }, { status: 500 })),
-    );
-
-    await userEvent.click(
-      await screen.findByRole('button', { name: /Tambah Semua ke Keranjang/ }),
-    );
-
-    expect(await screen.findByText(/Gagal menambahkan/)).toBeInTheDocument();
-  });
-
-  test('a whole semester can be added in one go', async () => {
-    // The modules go one at a time under the hood, so the button has to
-    // survive one of them failing rather than abandoning the rest.
-    await show();
-    let calls = 0;
-    server.use(
-      http.post(url('/cart/items'), () => {
-        calls += 1;
-        return HttpResponse.json(fx.cart());
-      }),
-    );
-
-    const addAll = await screen.findByRole('button', { name: /Tambah Semua ke Keranjang/ });
-    await userEvent.click(addAll);
-
-    await waitFor(() => expect(calls).toBeGreaterThan(0), { timeout: 3000 });
+  test('the student can compare semesters and see all courses', async () => {
+    await show({ subjects: [subject(), subject({ id: 's-2', code: 'FSAB4101', name: 'Bisnis', semester_hint: 2 })] });
+    await userEvent.click(await screen.findByRole('button', { name: /Semester 2/ }));
+    expect(screen.getByText('Bisnis')).toBeVisible();
+    expect(screen.queryByText('Bahasa Inggris')).not.toBeInTheDocument();
+    await userEvent.click(screen.getByRole('button', { name: 'Semua Mata Kuliah' }));
+    expect(screen.getByText('Bahasa Inggris')).toBeVisible();
+    expect(screen.getByText('Bisnis')).toBeVisible();
   });
 });

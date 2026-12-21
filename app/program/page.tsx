@@ -57,7 +57,7 @@ function ProgramPageContent() {
   return (
     <div>
       <h1 className="text-3xl font-bold text-[var(--foreground)] mb-2">Program Studi</h1>
-      <p className="text-[var(--text-body)] mb-8">Pilih program studi untuk melihat daftar modul yang Anda butuhkan</p>
+      <p className="text-[var(--text-body)] mb-8">Pilih program studi untuk melihat mata kuliah dan jumlah SKS per semester.</p>
 
       {/* Faculty filter pills */}
       <div className="flex flex-wrap gap-2 mb-8">
@@ -116,7 +116,7 @@ function ProgramPageContent() {
                   <p className="text-xs text-[var(--text-muted)]">{prog.total_sks} SKS</p>
                 )}
                 <div className="mt-4 flex items-center gap-1 text-sm text-indigo-600 font-semibold group-hover:gap-2 transition-all duration-150">
-                  Lihat Modul
+                  Lihat Mata Kuliah
                   <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2.5}>
                     <path strokeLinecap="round" strokeLinejoin="round" d="M13.5 4.5L21 12m0 0l-7.5 7.5M21 12H3" />
                   </svg>

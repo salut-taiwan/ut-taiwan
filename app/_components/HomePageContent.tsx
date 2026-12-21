@@ -97,8 +97,8 @@ const faculties = [
 
 const featurePillars = [
   {
-    title: 'Modul Kuliah',
-    desc: 'Cari & beli modul per kode TBO Karunika',
+    title: 'Semua Modul',
+    desc: 'Cari kode atau judul buku dan pesan modul',
     href: '/modules',
     iconColor: 'text-indigo-600',
     iconBg: 'bg-indigo-50',
@@ -112,17 +112,15 @@ const featurePillars = [
     ),
   },
   {
-    title: 'Paket Modul',
-    desc: 'Paket per semester yang sudah dikurasi',
-    href: '/packages',
+    title: 'Program Studi',
+    desc: 'Lihat mata kuliah dan SKS per semester',
+    href: '/program',
     iconColor: 'text-emerald-600',
     iconBg: 'bg-emerald-50',
     topBorder: '#059669',
     icon: (
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={1.75} strokeLinecap="round" strokeLinejoin="round">
-        <path d="M21 16V8a2 2 0 00-1-1.73l-7-4a2 2 0 00-2 0l-7 4A2 2 0 003 8v8a2 2 0 001 1.73l7 4a2 2 0 002 0l7-4A2 2 0 0021 16z" />
-        <path d="M3.27 6.96L12 12.01l8.73-5.05" />
-        <path d="M12 22.08V12" />
+        <path d="M2 9l10-5 10 5-10 5L2 9ZM6 11v5q6 6 12 0v-5m4-2v7" />
       </svg>
     ),
   },
@@ -166,7 +164,7 @@ const salutBenefits = [
 ]
 
 const steps = [
-  { step: '1', title: 'Pilih Item', desc: 'Modul, paket per semester, atau merchandise' },
+  { step: '1', title: 'Pilih Item', desc: 'Pilih buku di Semua Modul atau merchandise di Toko' },
   { step: '2', title: 'Tambah ke Keranjang', desc: 'Atur jumlah dan varian sebelum checkout' },
   { step: '3', title: 'Checkout', desc: 'Isi alamat pengiriman ke Taiwan' },
   { step: '4', title: 'Bayar & Terima', desc: 'Bayar via transfer, item dikirim ke Taiwan' },
@@ -301,7 +299,7 @@ export default function HomePageContent({ fees }: { fees: FeesConfig | null }) {
           </motion.h1>
 
           <motion.p variants={heroItem} className="text-lg text-indigo-100/90 max-w-2xl mx-auto mb-10">
-            Modul, paket per semester, merchandise resmi, dan keanggotaan SALUT. Semua di sini.
+            Lihat mata kuliah per semester, pesan modul, dan akses layanan SALUT.
           </motion.p>
 
           <motion.div variants={heroItem} className="flex flex-col sm:flex-row gap-4 justify-center">
@@ -414,7 +412,7 @@ export default function HomePageContent({ fees }: { fees: FeesConfig | null }) {
           className="text-center mb-6"
         >
           <h2 className="text-2xl font-bold text-[var(--foreground)] mb-1">Pilih fakultas</h2>
-          <p className="text-sm text-[var(--text-body)]">Mulai dari fakultas Anda untuk menemukan modul.</p>
+          <p className="text-sm text-[var(--text-body)]">Pilih fakultas dan program studi untuk melihat mata kuliah per semester.</p>
         </motion.div>
         <div className="-mx-4 sm:-mx-6 lg:mx-0 overflow-x-clip">
         <motion.div

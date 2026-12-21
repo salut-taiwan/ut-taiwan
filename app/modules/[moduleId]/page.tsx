@@ -28,7 +28,7 @@ export default function ModuleDetailPage() {
   }, [moduleId]);
 
   async function handleAddToCart() {
-    if (!user) { window.location.href = '/login'; return; }
+    if (!user) { window.location.href = '/login?redirect=' + encodeURIComponent('/modules/' + encodeURIComponent(moduleId)); return; }
     if (!module) return;
     setAdding(true);
     try {

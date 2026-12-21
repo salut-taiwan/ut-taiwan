@@ -23,7 +23,7 @@ export default function ModuleCard({ module, onAddedToCart }: ModuleCardProps) {
 
   async function handleAdd() {
     if (!user) {
-      window.location.href = '/login';
+      window.location.href = '/login?redirect=' + encodeURIComponent('/modules/' + encodeURIComponent(module.id));
       return;
     }
     setAdding(true);
