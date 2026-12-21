@@ -205,7 +205,7 @@ export default function PackagesPage() {
                         <div key={pm.modules.id} className="text-xs text-[var(--text-body)] flex items-center gap-1.5">
                           <span className="font-mono text-[var(--text-muted)]">{pm.modules.tbo_code}</span>
                           <span className="truncate">{pm.modules.name}</span>
-                          {!pm.modules.is_available && <span className="text-red-400 flex-shrink-0">(N/A)</span>}
+
                         </div>
                       ))}
                     </div>

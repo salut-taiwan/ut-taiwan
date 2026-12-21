@@ -54,7 +54,7 @@ describe('a module page', () => {
     await show(fx.moduleSummary({ is_available: false, price_student: null, price_student_display: null } as never));
 
     expect(
-      await screen.findByRole('button', { name: 'Tambahkan sebagai Permintaan' }),
+      await screen.findByRole('button', { name: 'Tambah ke Keranjang' }),
     ).toBeInTheDocument();
   });
 

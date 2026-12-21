@@ -8,7 +8,6 @@ import { useAuth } from '@/lib/auth';
 import { useState } from 'react';
 import { useToast } from '@/components/ui/Toast';
 import { useCart } from '@/lib/cart';
-import { moduleCtaLabel, modulePriceState } from '@/lib/modulePricing';
 
 interface ModuleCardProps {
   module: ModuleSummaryDTO;
@@ -21,8 +20,6 @@ export default function ModuleCard({ module, onAddedToCart }: ModuleCardProps) {
   const [added, setAdded] = useState(false);
   const { showToast } = useToast();
   const { syncCartCount } = useCart();
-  const priceState = modulePriceState(module);
-  const purchasable = priceState === 'purchasable';
 
   async function handleAdd() {
     if (!user) {
@@ -34,7 +31,7 @@ export default function ModuleCard({ module, onAddedToCart }: ModuleCardProps) {
       const cart = await api.cart.addItem(module.id);
       setAdded(true);
       syncCartCount(cart.itemCount);
-      showToast(purchasable ? 'Modul ditambahkan ke keranjang!' : 'Modul ditambahkan sebagai permintaan!');
+      showToast('Modul ditambahkan ke keranjang!');
       onAddedToCart?.();
       setTimeout(() => setAdded(false), 2000);
     } catch (err) {
@@ -45,7 +42,7 @@ export default function ModuleCard({ module, onAddedToCart }: ModuleCardProps) {
   }
 
   return (
-    <div className={`bg-[var(--surface)] rounded-2xl border border-[var(--border-subtle)] shadow-[var(--shadow-xs)] hover:shadow-[var(--shadow-md)] hover:-translate-y-1 active:scale-[0.99] transition-[box-shadow,transform] duration-200 overflow-hidden flex flex-col border-t-4 ${purchasable ? 'border-t-indigo-500' : 'border-t-amber-400'}`}>
+    <div className={`bg-[var(--surface)] rounded-2xl border border-[var(--border-subtle)] shadow-[var(--shadow-xs)] hover:shadow-[var(--shadow-md)] hover:-translate-y-1 active:scale-[0.99] transition-[box-shadow,transform] duration-200 overflow-hidden flex flex-col border-t-4 border-t-indigo-500`}>
       <Link href={`/modules/${module.id}`} className="block">
         <div className="bg-[var(--surface-sunken)] h-48 flex items-center justify-center overflow-hidden">
           {module.cover_image_url ? (
@@ -75,16 +72,14 @@ export default function ModuleCard({ module, onAddedToCart }: ModuleCardProps) {
           <h3 className="text-sm font-medium text-[var(--foreground)] line-clamp-2 hover:text-indigo-700 transition-colors duration-150 mb-2">{module.name}</h3>
         </Link>
         <div className="mt-auto">
-          <p className="mb-3 text-sm">{purchasable ? 'Tersedia' : 'Stok tidak tersedia'} · Billing dari pusat</p>
+          <p className="mb-3 text-sm">Permintaan modul · Billing dari pusat</p>
           <button
             onClick={handleAdd}
             disabled={adding}
             className={`w-full text-sm py-2.5 rounded-xl font-semibold transition-[background-color,transform,box-shadow] duration-150 active:scale-[0.98] disabled:opacity-50 flex items-center justify-center gap-1.5
               ${added
                 ? 'bg-emerald-600 text-slate-900 shadow-sm'
-                : purchasable
-                  ? 'bg-indigo-600 text-slate-900 hover:bg-indigo-700 hover:-translate-y-px hover:shadow-[var(--shadow-sm)] shadow-[var(--shadow-btn-primary)]'
-                  : 'bg-amber-500 text-slate-900 hover:bg-amber-600 hover:-translate-y-px shadow-[var(--shadow-btn-primary)] hover:shadow-[var(--shadow-sm)]'
+                : 'bg-indigo-600 text-slate-900 hover:bg-indigo-700 hover:-translate-y-px hover:shadow-[var(--shadow-sm)] shadow-[var(--shadow-btn-primary)]'
               }`}
           >
             {adding ? (
@@ -97,10 +92,10 @@ export default function ModuleCard({ module, onAddedToCart }: ModuleCardProps) {
                 <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2.5}>
                   <path strokeLinecap="round" strokeLinejoin="round" d="M4.5 12.75l6 6 9-13.5" />
                 </svg>
-                {purchasable ? 'Ditambahkan!' : 'Diminta!'}
+                Ditambahkan!
               </>
             ) : (
-              moduleCtaLabel(module)
+              'Tambah ke Keranjang'
             )}
           </button>
         </div>

@@ -286,6 +286,7 @@ export default function AdminOrdersPage() {
                   .filter(item => item.item_type !== 'merch' && item.request_status !== 'rejected')
                   .reduce((sum, item) => sum + item.quantity, 0);
                 const payment = order.payments?.[0];
+                const needsReview = order.order_items?.some(i => i.item_type === 'merch' && i.is_request && i.request_status === 'pending');
                 const canConfirmKarunika = order.status === 'pending';
                 const canConfirmPayment = order.status === 'awaiting_payment' && payment?.status === 'pending' && (!hasModules || Boolean(payment.proof_path));
                 const busy = confirming === order.id || confirmingKarunika === order.id || updatingStatus === order.id;
@@ -364,8 +365,8 @@ export default function AdminOrdersPage() {
                         {canConfirmKarunika && (
                           <button
                             onClick={() => handleConfirmKarunika(order.id, hasModules)}
-                            disabled={busy || pendingRequests.length > 0}
-                            title={pendingRequests.length > 0 ? 'Selesaikan permintaan terlebih dahulu' : undefined}
+                            disabled={busy || needsReview}
+                            title={needsReview ? 'Selesaikan permintaan terlebih dahulu' : undefined}
                             className="bg-amber-500 text-slate-900 text-xs px-3 py-2 rounded-lg hover:bg-amber-600 disabled:opacity-50 transition-colors font-semibold w-full active:scale-[0.98]"
                           >
                             {confirmingKarunika === order.id ? 'Memproses...' : hasModules ? 'Tandai billing sudah dikirim' : 'Konfirmasi Karunika'}
@@ -496,7 +497,7 @@ export default function AdminOrdersPage() {
                     <tr>
                       <td colSpan={7} className="px-4 pb-1 pt-0 bg-slate-50/40">
                         <div className="border border-[var(--border-subtle)] rounded-xl overflow-hidden">
-                          <div className="px-3 py-2 bg-[var(--surface-sunken)] border-b border-[var(--border-subtle)] text-xs font-semibold text-[var(--text-body)]">Item Tersedia</div>
+                          <div className="px-3 py-2 bg-[var(--surface-sunken)] border-b border-[var(--border-subtle)] text-xs font-semibold text-[var(--text-body)]">Rincian pesanan</div>
                           <div className="divide-y divide-[var(--border-subtle)]">
                             {availableItems.map(item => (
                               <div key={item.id} className="flex items-center justify-between gap-3 px-3 py-2 text-xs">

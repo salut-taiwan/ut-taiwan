@@ -9,7 +9,6 @@ import { useAuth } from '@/lib/auth';
 import { useCart } from '@/lib/cart';
 import { useToast } from '@/components/ui/Toast';
 import type { ModuleDTO } from '@/types';
-import { modulePriceState } from '@/lib/modulePricing';
 
 export default function ModuleDetailPage() {
   const { moduleId } = useParams<{ moduleId: string }>();
@@ -36,7 +35,7 @@ export default function ModuleDetailPage() {
       await api.cart.addItem(module.id);
       setAdded(true);
       incrementCart(1);
-      showToast(modulePriceState(module) === 'purchasable' ? 'Modul ditambahkan ke keranjang!' : 'Modul ditambahkan sebagai permintaan!');
+      showToast('Modul ditambahkan ke keranjang!');
       setTimeout(() => setAdded(false), 3000);
     } catch (err: unknown) {
       showToast(err instanceof Error ? err.message : 'Gagal menambahkan ke keranjang', 'error');
@@ -65,8 +64,6 @@ export default function ModuleDetailPage() {
   if (!module) return <div className="text-center py-16 text-red-500">Modul tidak ditemukan</div>;
 
   const usedInSubjects = (module.subject_modules || []).map(sm => sm.subjects).filter(Boolean);
-  const priceState = modulePriceState(module);
-  const purchasable = priceState === 'purchasable';
 
   return (
     <div className="max-w-4xl">
@@ -108,9 +105,6 @@ export default function ModuleDetailPage() {
               {module.has_multimedia && (
                 <span className="text-xs bg-emerald-50 text-emerald-700 border border-emerald-200 px-2 py-0.5 rounded-full font-medium"># Multimedia</span>
               )}
-              {!module.is_available && (
-                <span className="text-xs bg-red-50 text-red-700 border border-red-200 px-2 py-0.5 rounded-full font-medium">Tidak Tersedia</span>
-              )}
             </div>
 
             <h1 className="text-2xl font-bold text-[var(--foreground)] mb-1">{module.name}</h1>
@@ -134,7 +128,7 @@ export default function ModuleDetailPage() {
             </dl>
 
             <div className="mb-6 bg-gradient-to-br from-indigo-50 to-indigo-100/50 border border-indigo-100 rounded-2xl p-5">
-              <p className="font-semibold">{purchasable ? 'Tersedia di Karunika' : 'Stok tidak tersedia di Karunika'}</p>
+              <p className="font-semibold">Permintaan modul · Billing dari pusat</p>
               <p className="text-sm">Nominal pembayaran mengikuti billing resmi yang dikirim admin melalui chat pribadi.</p>
             </div>
 
@@ -144,9 +138,7 @@ export default function ModuleDetailPage() {
               className={`inline-flex items-center justify-center gap-1.5 w-full sm:w-auto px-8 py-3 rounded-xl font-semibold transition-[background-color,transform,box-shadow] duration-150 disabled:opacity-50 active:scale-[0.98]
                 ${added
                   ? 'bg-emerald-600 text-slate-900'
-                  : purchasable
-                    ? 'bg-indigo-600 text-slate-900 hover:bg-indigo-700 hover:-translate-y-px shadow-[var(--shadow-btn-primary)] hover:shadow-[var(--shadow-md)]'
-                    : 'bg-amber-500 text-slate-900 hover:bg-amber-600 hover:-translate-y-px shadow-[var(--shadow-btn-primary)] hover:shadow-[var(--shadow-md)]'
+                  : 'bg-indigo-600 text-slate-900 hover:bg-indigo-700 hover:-translate-y-px shadow-[var(--shadow-btn-primary)] hover:shadow-[var(--shadow-md)]'
                 }`}
             >
               {adding ? (
@@ -156,15 +148,10 @@ export default function ModuleDetailPage() {
                   <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2.5}>
                     <path strokeLinecap="round" strokeLinejoin="round" d="M4.5 12.75l6 6 9-13.5" />
                   </svg>
-                  {purchasable ? 'Ditambahkan ke Keranjang!' : 'Ditambahkan sebagai Permintaan!'}
+                  Ditambahkan ke Keranjang!
                 </>
-              ) : purchasable ? 'Tambah ke Keranjang' : 'Tambahkan sebagai Permintaan'}
+              ) : 'Tambah ke Keranjang'}
             </button>
-            {!purchasable && !added && (
-              <p className="mt-2 text-xs text-amber-600">
-                Stok sedang tidak tersedia. Anda dapat mengajukan permintaan agar admin memeriksa ketersediaannya.
-              </p>
-            )}
 
             {module.tbo_url && (
               <a href={module.tbo_url} target="_blank" rel="noopener noreferrer"

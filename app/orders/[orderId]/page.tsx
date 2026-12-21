@@ -326,8 +326,8 @@ function OrderDetailContent() {
             )}
             {order.status === 'pending' && (
               <div className="mt-4 bg-[var(--surface-sunken)] border border-[var(--border-subtle)] rounded-xl p-4 text-sm text-[var(--text-body)]">
-                <p className="font-medium text-[var(--foreground)] mb-1">Menunggu verifikasi stok</p>
-                <p>{hasModules ? 'Admin memeriksa ketersediaan modul. Tunggu billing resmi melalui chat pribadi.' : 'Instruksi pembayaran akan dikirim melalui email setelah pesanan dikonfirmasi.'}</p>
+                <p className="font-medium text-[var(--foreground)] mb-1">{hasModules ? 'Menunggu billing dari pusat' : 'Menunggu verifikasi stok'}</p>
+                <p>{hasModules ? 'Permintaan modul sudah masuk rekap SALUT. Tunggu billing resmi melalui chat pribadi.' : 'Instruksi pembayaran akan dikirim melalui email setelah pesanan dikonfirmasi.'}</p>
               </div>
             )}
           </div>
