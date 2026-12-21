@@ -9,7 +9,7 @@ import type { ModuleDTO } from '@/types';
 import { useDismissOnEscape } from '@/hooks/useDismissOnEscape';
 
 const EMPTY_FORM = {
-  tbo_code: '', name: '', price_student: '', price_general: '',
+  tbo_code: '', name: '',
   edition: '', author: '', publisher: 'Universitas Terbuka',
   weight_grams: '', cover_image_url: '', tbo_url: '',
   is_available: true, has_multimedia: false,
@@ -53,8 +53,8 @@ export default function AdminModulesPage() {
       await api.modules.create({
         tbo_code: form.tbo_code,
         name: form.name,
-        price_student: Number(form.price_student),
-        price_general: Number(form.price_general),
+        price_student: 0,
+        price_general: 0,
         edition: form.edition || undefined,
         author: form.author || undefined,
         publisher: form.publisher || undefined,
@@ -105,7 +105,7 @@ export default function AdminModulesPage() {
                 <th className="text-left px-4 py-3 text-[var(--text-muted)] text-xs uppercase tracking-wide font-semibold">Kode</th>
                 <th className="text-left px-4 py-3 text-[var(--text-muted)] text-xs uppercase tracking-wide font-semibold">Nama</th>
                 <th className="text-left px-4 py-3 text-[var(--text-muted)] text-xs uppercase tracking-wide font-semibold">Edisi</th>
-                <th className="text-right px-4 py-3 text-[var(--text-muted)] text-xs uppercase tracking-wide font-semibold">Harga Mhs</th>
+
                 <th className="text-center px-4 py-3 text-[var(--text-muted)] text-xs uppercase tracking-wide font-semibold">Status</th>
               </tr>
             </thead>
@@ -115,7 +115,7 @@ export default function AdminModulesPage() {
                   <td className="px-4 py-3 font-mono text-xs text-indigo-600 font-semibold">{mod.tbo_code}</td>
                   <td className="px-4 py-3 text-[var(--foreground)] max-w-xs truncate">{mod.name}</td>
                   <td className="px-4 py-3 text-[var(--text-body)]">{mod.edition || '-'}</td>
-                  <td className="px-4 py-3 text-right text-[var(--foreground)]">{mod.price_student ? mod.price_student_display : '-'}</td>
+
                   <td className="px-4 py-3 text-center">
                     <span className={`text-xs px-3 py-1 rounded-full font-medium ${
                       mod.is_available ? 'bg-emerald-100 text-emerald-700' : 'bg-red-100 text-red-700'
@@ -187,32 +187,6 @@ export default function AdminModulesPage() {
                 />
               </div>
 
-              <div className="grid grid-cols-2 gap-4">
-                <div>
-                  <label className="block text-xs font-semibold text-[var(--text-body)] mb-1" htmlFor="modules-harga-mahasiswa-rp">Harga Mahasiswa (Rp) *</label>
-                  <input id="modules-harga-mahasiswa-rp"
-                    type="number"
-                    value={form.price_student}
-                    onChange={e => setForm(f => ({ ...f, price_student: e.target.value }))}
-                    required
-                    min={0}
-                    placeholder="25000"
-                    className="w-full border border-[var(--border)] bg-[var(--surface)] text-[var(--foreground)] rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-300"
-                  />
-                </div>
-                <div>
-                  <label className="block text-xs font-semibold text-[var(--text-body)] mb-1" htmlFor="modules-harga-umum-rp">Harga Umum (Rp) *</label>
-                  <input id="modules-harga-umum-rp"
-                    type="number"
-                    value={form.price_general}
-                    onChange={e => setForm(f => ({ ...f, price_general: e.target.value }))}
-                    required
-                    min={0}
-                    placeholder="35000"
-                    className="w-full border border-[var(--border)] bg-[var(--surface)] text-[var(--foreground)] rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-300"
-                  />
-                </div>
-              </div>
 
               <div>
                 <label className="block text-xs font-semibold text-[var(--text-body)] mb-1" htmlFor="modules-pengarang">Pengarang</label>

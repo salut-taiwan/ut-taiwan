@@ -189,8 +189,8 @@ const infoCards = [
     ),
   },
   {
-    title: 'Harga Mahasiswa + SALUT',
-    desc: 'Harga khusus mahasiswa UT. Anggota SALUT: biaya layanan nol.',
+    title: 'Billing modul dari pusat',
+    desc: 'Admin mengirim billing resmi modul melalui chat pribadi.',
     cardClass: 'bg-[var(--surface)] rounded-2xl border border-[var(--border-subtle)] border-t-4 border-t-amber-400 p-6 h-full',
     iconBg: 'bg-amber-50',
     iconColor: 'text-amber-600',

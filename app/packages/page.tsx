@@ -213,7 +213,7 @@ export default function PackagesPage() {
                   <div className="flex items-center justify-between">
                     <div>
                       <p className="text-xs text-[var(--text-muted)]">Total</p>
-                      <p className="text-lg font-bold text-indigo-700">{pkg.totalPrice_display}</p>
+                      <p className="text-lg font-bold text-indigo-700">Billing sesuai konfirmasi pusat</p>
                     </div>
                     <button
                       onClick={() => handleAddPackage(pkg)}

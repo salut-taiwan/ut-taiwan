@@ -35,12 +35,12 @@ describe('an empty cart', () => {
 });
 
 describe('what is in the cart', () => {
-  test('a module shows its code, name and price', async () => {
+  test('a module shows its code and name without a catalogue price', async () => {
     await show();
 
     expect(screen.getByText('MKDU4109')).toBeInTheDocument();
     expect(screen.getByText('Bahasa Inggris I')).toBeInTheDocument();
-    expect(screen.getByText(/NT\$1,700 \/ eks/)).toBeInTheDocument();
+    expect(screen.queryByText(/NT\$1,700 \/ eks/)).not.toBeInTheDocument();
   });
 
   test('merchandise shows its product name and variant instead of a module code', async () => {
@@ -73,7 +73,7 @@ describe('what is in the cart', () => {
       }),
     );
 
-    expect(screen.getAllByText('Harga menyusul').length).toBeGreaterThan(0);
+    expect(screen.getAllByText('Menunggu konfirmasi').length).toBeGreaterThan(0);
     expect(screen.queryByText(/NT\$0/)).not.toBeInTheDocument();
   });
 

@@ -297,6 +297,7 @@ describe('what the order will cost', () => {
   test('the fees the backend calculated are shown, not recomputed here', async () => {
     await show({
       cart: fx.cart({
+        items: [fx.cartItem({ itemType: 'merch' })],
         total_breakdown: fx.totalBreakdown({
           subtotal_display: 'NT$1,700',
           fee_lines: [fx.feeLine({ label: 'Ongkos kirim', amount_display: 'NT$300' })],
@@ -313,6 +314,7 @@ describe('what the order will cost', () => {
     // The member needs to see the benefit they paid for.
     await show({
       cart: fx.cart({
+        items: [fx.cartItem({ itemType: 'merch' })],
         total_breakdown: fx.totalBreakdown({
           fee_lines: [
             fx.feeLine({

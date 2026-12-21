@@ -75,9 +75,7 @@ export default function ModuleCard({ module, onAddedToCart }: ModuleCardProps) {
           <h3 className="text-sm font-medium text-[var(--foreground)] line-clamp-2 hover:text-indigo-700 transition-colors duration-150 mb-2">{module.name}</h3>
         </Link>
         <div className="mt-auto">
-          <p className={`text-base font-bold mb-3 tabular-nums ${priceState === 'needs_price' ? 'text-[var(--text-muted)]' : purchasable ? 'text-indigo-700' : 'text-amber-600'}`}>
-            {priceState === 'needs_price' ? 'Hubungi Kami' : module.price_student_display}
-          </p>
+          <p className="mb-3 text-sm">{purchasable ? 'Tersedia' : 'Stok tidak tersedia'} · Billing dari pusat</p>
           <button
             onClick={handleAdd}
             disabled={adding}

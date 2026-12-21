@@ -20,11 +20,12 @@ const searchBox = () => screen.getByPlaceholderText(/Cari kode atau nama modul/)
 afterEach(() => vi.useRealTimers());
 
 describe('browsing the catalogue', () => {
-  test('modules are listed with their code and price', async () => {
+  test('modules are listed with their code and availability', async () => {
     await show();
 
     expect(await screen.findByText('MKDU4109')).toBeInTheDocument();
-    expect(screen.getByText('NT$1,700')).toBeInTheDocument();
+    expect(screen.queryByText('NT$1,700')).not.toBeInTheDocument();
+    expect(screen.getByText(/Tersedia · Billing dari pusat/)).toBeInTheDocument();
   });
 
   test('an empty catalogue says so', async () => {
@@ -41,9 +42,7 @@ describe('browsing the catalogue', () => {
       ],
     });
 
-    // modulePriceState maps a null price to 'needs_price', which the card
-    // renders as a prompt to ask rather than as a number.
-    expect(await screen.findByText('Hubungi Kami')).toBeInTheDocument();
+    expect(await screen.findByText(/Billing dari pusat/)).toBeInTheDocument();
     expect(screen.queryByText(/Gratis/)).not.toBeInTheDocument();
   });
 

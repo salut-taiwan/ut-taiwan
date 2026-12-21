@@ -25,6 +25,7 @@ async function show(value: OrderDTO | 'missing' = fx.order()) {
 const awaitingPayment = (over: Partial<OrderDTO> = {}) =>
   fx.order({
     status: 'awaiting_payment',
+    order_items: [fx.orderItem({ item_type: 'merch' })],
     payments: [
       fx.payment({
         show_payment_instructions: true,
@@ -53,11 +54,11 @@ describe('what the order says', () => {
     expect(screen.getAllByText('Menunggu Pembayaran').length).toBeGreaterThan(0);
   });
 
-  test('the items are listed with the prices the backend calculated', async () => {
+  test('module lines omit catalogue amounts', async () => {
     await show();
 
     expect(screen.getByText('Bahasa Inggris I')).toBeInTheDocument();
-    expect(screen.getAllByText('NT$1,700').length).toBeGreaterThan(0);
+    expect(screen.queryByText('NT$1,700')).not.toBeInTheDocument();
   });
 
   test('the shipping address is shown as the backend composed it', async () => {
@@ -172,6 +173,14 @@ describe('paying for it', () => {
 describe('sending the transfer proof', () => {
   const file = () => new File(['bytes'], 'bukti.jpg', { type: 'image/jpeg' });
 
+  test('a module billing links payment to the private chat and accepts proof', async () => {
+    await show(awaitingPayment({ order_items: [fx.orderItem()] }));
+    expect(screen.getByText(/Bayar sesuai billing/)).toBeInTheDocument();
+    expect(screen.getByText('Upload Bukti Transfer')).toBeInTheDocument();
+    expect(screen.queryByText('1234567890')).not.toBeInTheDocument();
+    expect(screen.queryByText('NT$2,000')).not.toBeInTheDocument();
+  });
+
   test('a student can upload one', async () => {
     let uploaded = false;
     await show(awaitingPayment());
@@ -272,6 +281,7 @@ describe('how each stage of an order looks', () => {
     await show(
       fx.order({
         status: 'awaiting_payment',
+        order_items: [fx.orderItem({ item_type: 'merch' })],
         payments: [
           fx.payment({
             show_payment_instructions: true,

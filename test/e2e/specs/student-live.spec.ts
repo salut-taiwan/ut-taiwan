@@ -19,7 +19,7 @@ test.describe.serial('a signed-in student, against the real API', () => {
     // drizzle mapping, presenter, and the component gate all have to agree.
     await page.goto('/modules');
     const card = page.locator('div', { hasText: 'E2E-UNPRICED' }).last();
-    await expect(card.getByText('Hubungi Kami')).toBeVisible();
+    await expect(card.getByText(/Billing dari pusat/)).toBeVisible();
     await expect(card.getByText('Gratis')).toHaveCount(0);
   });
 
@@ -32,11 +32,7 @@ test.describe.serial('a signed-in student, against the real API', () => {
     await expect(page.getByText('Modul Berharga')).toBeVisible();
   });
 
-  test('can place a real order, and the backend prices it', async ({ page }) => {
-    // The money path. The address goes as separate Mandarin fields, the
-    // backend composes the shipping line, applies the fee rules for a
-    // non-member, adds a unique code and writes the payment row — none of
-    // which a stub can check.
+  test('can submit a module order for billing', async ({ page }) => {
     await page.goto('/cart');
     await page.getByRole('button', { name: 'Lanjut ke Checkout' }).click();
     await page.getByRole('checkbox').check();
@@ -60,7 +56,7 @@ test.describe.serial('a signed-in student, against the real API', () => {
     await expect(page.getByText(/Menunggu verifikasi stok/)).toBeVisible();
   });
 
-  test('sees their own orders, with the totals the backend computed', async ({ page }) => {
+  test('sees their own orders', async ({ page }) => {
     await page.goto('/orders');
     await expect(page.getByText('UT-E2E-AWAITING')).toBeVisible();
   });
@@ -68,7 +64,7 @@ test.describe.serial('a signed-in student, against the real API', () => {
   test('is shown where to pay once stock is confirmed', async ({ page }) => {
     await page.goto('/orders');
     await page.getByText('UT-E2E-AWAITING').click();
-    await expect(page.getByText(/2950211345/)).toBeVisible();
+    await expect(page.getByText(/Bayar sesuai billing/)).toBeVisible();
   });
 
   test('can send a transfer proof, and it is stored', async ({ page }) => {
@@ -76,7 +72,7 @@ test.describe.serial('a signed-in student, against the real API', () => {
     // from every JSON request, with its own auth handling.
     await page.goto('/orders');
     await page.getByText('UT-E2E-AWAITING').click();
-    await expect(page.getByText(/2950211345/)).toBeVisible();
+    await expect(page.getByText(/Bayar sesuai billing/)).toBeVisible();
 
     await page.locator('input[type="file"]').first().setInputFiles({
       name: 'bukti.png',

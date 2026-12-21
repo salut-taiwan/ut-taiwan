@@ -33,30 +33,30 @@ beforeEach(() => {
 });
 
 describe('ModuleCard', () => {
-  test('a priced, in-stock module shows its price and a buy button', () => {
+  test('a priced, in-stock module shows a buy button without a price', () => {
     render(<ModuleCard module={moduleFixture()} />);
-    expect(screen.getByText('Rp 50.000')).toBeInTheDocument();
+    expect(screen.queryByText('Rp 50.000')).not.toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'Tambah ke Keranjang' })).toBeInTheDocument();
   });
 
   test('a module with price 0 is unpriced, not free', () => {
     render(<ModuleCard module={moduleFixture({ price_student: 0, price_student_display: 'Gratis' })} />);
-    expect(screen.getByText('Hubungi Kami')).toBeInTheDocument();
+    expect(screen.getByText(/Tersedia/)).toBeInTheDocument();
     expect(screen.queryByText('Gratis')).not.toBeInTheDocument();
-    expect(screen.getByRole('button', { name: 'Minta Buku Ini' })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Tambah ke Keranjang' })).toBeInTheDocument();
   });
 
-  test('an out-of-stock module keeps its price but must be requested', () => {
+  test('an out-of-stock module must be requested', () => {
     render(<ModuleCard module={moduleFixture({ is_available: false })} />);
-    expect(screen.getByText('Rp 50.000')).toBeInTheDocument();
+    expect(screen.queryByText('Rp 50.000')).not.toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'Minta Buku Ini' })).toBeInTheDocument();
   });
 
-  test('adding an unpriced module reports it as a request, not a purchase', async () => {
+  test('an available module can be added without a price', async () => {
     render(<ModuleCard module={moduleFixture({ price_student: 0 })} />);
-    await userEvent.click(screen.getByRole('button', { name: 'Minta Buku Ini' }));
+    await userEvent.click(screen.getByRole('button', { name: 'Tambah ke Keranjang' }));
     expect(addItem).toHaveBeenCalledWith('m-1');
-    expect(showToast).toHaveBeenCalledWith('Modul ditambahkan sebagai permintaan!');
+    expect(showToast).toHaveBeenCalledWith('Modul ditambahkan ke keranjang!');
   });
 
   test('adding a purchasable module reports a cart addition', async () => {

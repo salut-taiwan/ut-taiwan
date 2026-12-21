@@ -1,5 +1,6 @@
 'use client';
 
+import { groupOrderMonths } from '@/lib/orders/months';
 import React, { useEffect, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { useAuth } from '@/lib/auth';
@@ -103,7 +104,7 @@ export default function AdminOrdersPage() {
     setUpdatingStatus(orderId);
     try {
       await api.admin.updateOrderStatus(orderId, newStatus);
-      updateOrderInState(orderId, { status: newStatus as OrderDTO['status'] });
+      updateOrderInState(orderId, { status: newStatus as OrderDTO['status'], status_label: ({ processing: 'Diproses', shipped: 'Dikirim', delivered: 'Diterima' } as Record<string, string>)[newStatus] ?? label });
     } catch (err) {
       showToast((err as Error).message, 'error');
     } finally {
@@ -111,12 +112,12 @@ export default function AdminOrdersPage() {
     }
   }
 
-  async function handleConfirmKarunika(orderId: string) {
-    if (!confirm('Konfirmasi stok Karunika tersedia? Email instruksi pembayaran akan dikirim ke pelanggan.')) return;
+  async function handleConfirmKarunika(orderId: string, hasModules: boolean) {
+    if (!confirm(hasModules ? 'Billing resmi sudah dikirim melalui chat pribadi? Mahasiswa akan dapat mengunggah bukti pembayaran.' : 'Konfirmasi stok Karunika tersedia? Email instruksi pembayaran akan dikirim ke pelanggan.')) return;
     setConfirmingKarunika(orderId);
     try {
       await api.admin.confirmKarunika(orderId);
-      updateOrderInState(orderId, { status: 'awaiting_payment' });
+      updateOrderInState(orderId, { status: 'awaiting_payment', status_label: 'Menunggu Pembayaran' });
     } catch (err) {
       showToast((err as Error).message, 'error');
     } finally {
@@ -131,9 +132,9 @@ export default function AdminOrdersPage() {
       await api.admin.confirmPayment(orderId);
       updateOrderInState(orderId, (order) => ({
         ...order,
-        status: 'paid',
+        status: 'paid', status_label: 'Dibayar',
         payments: (order.payments ?? []).map((p, i) =>
-          i === 0 ? { ...p, status: 'paid' as const } : p
+          i === 0 ? { ...p, status: 'paid' as const, payment_status_label: 'Dibayar' } : p
         ),
       }));
       showToast('Pembayaran dikonfirmasi');
@@ -141,6 +142,29 @@ export default function AdminOrdersPage() {
       showToast((err as Error).message, 'error');
     } finally {
       setConfirming(null);
+    }
+  }
+
+  async function rejectOrder(order: OrderDTO) {
+    const scope = order.order_kind === 'mixed' ? ' termasuk almet dan merchandise' : '';
+    if (!confirm(`Tolak seluruh pesanan ${order.order_number}${scope}?`)) return;
+    setUpdatingStatus(order.id);
+    try {
+      await api.admin.rejectOrder(order.id);
+      await fetchOrders();
+    } catch (err) {
+      showToast((err as Error).message, 'error');
+    } finally {
+      setUpdatingStatus(null);
+    }
+  }
+
+  async function exportMonth(month: string, rows: OrderDTO[]) {
+    try {
+      const { downloadModuleWorkbook } = await import('@/lib/orders/moduleExport');
+      if (!downloadModuleWorkbook(rows, month)) showToast('Tidak ada permintaan modul yang menunggu konfirmasi.', 'error');
+    } catch (err) {
+      showToast((err as Error).message, 'error');
     }
   }
 
@@ -236,7 +260,13 @@ export default function AdminOrdersPage() {
           {orders.length === 0 ? 'Belum ada pesanan' : 'Tidak ada pesanan pada kategori ini'}
         </div>
       ) : (
-        <div className="bg-[var(--surface)] rounded-xl border border-[var(--border)] shadow-sm overflow-hidden">
+        groupOrderMonths(visibleOrders).map(month => <section key={month.key} className="mb-6">
+          <header className="mb-2 flex flex-wrap items-center justify-between gap-3">
+            <h2 className="font-semibold">{month.title} · {month.orders.length} pesanan</h2>
+            {kindTab !== 'merch' && <button type="button" onClick={() => exportMonth(month.key, month.orders)}
+              className="rounded-lg border px-3 py-2 text-sm">Ekspor Excel · Modul menunggu konfirmasi</button>}
+          </header>
+        <div className="bg-[var(--surface)] rounded-xl border border-[var(--border)] shadow-sm overflow-x-auto">
           <table className="w-full text-sm">
             <thead className="bg-[var(--surface-sunken)] text-[var(--text-muted)] text-xs uppercase tracking-wide">
               <tr>
@@ -250,14 +280,18 @@ export default function AdminOrdersPage() {
               </tr>
             </thead>
             <tbody className="divide-y divide-[var(--border-subtle)]">
-              {visibleOrders.map(order => {
+              {month.orders.map(order => {
+                const hasModules = order.order_kind !== 'merch';
+                const bookCount = (order.order_items ?? [])
+                  .filter(item => item.item_type !== 'merch' && item.request_status !== 'rejected')
+                  .reduce((sum, item) => sum + item.quantity, 0);
                 const payment = order.payments?.[0];
                 const canConfirmKarunika = order.status === 'pending';
-                const canConfirmPayment = order.status === 'awaiting_payment' && payment?.status === 'pending';
+                const canConfirmPayment = order.status === 'awaiting_payment' && payment?.status === 'pending' && (!hasModules || Boolean(payment.proof_path));
                 const busy = confirming === order.id || confirmingKarunika === order.id || updatingStatus === order.id;
                 const requestItems = (order.order_items || []).filter(i => i.is_request);
                 const availableItems = (order.order_items || []).filter(i => !i.is_request);
-                const pendingRequests = requestItems.filter(i => i.request_status === 'pending');
+                const pendingRequests = order.status === 'pending' ? requestItems.filter(i => i.request_status === 'pending') : [];
                 const isExpanded = expanded.has(order.id);
                 return (
                   <React.Fragment key={order.id}>
@@ -300,21 +334,25 @@ export default function AdminOrdersPage() {
                       )}
                     </td>
                     <td className="px-4 py-3">
-                      <p className="text-[var(--foreground)] font-medium">{order.shipping_name}</p>
+                      <p className="text-[var(--foreground)] font-medium">{order.users?.name ?? order.shipping_name}</p>
                       <p className="text-[var(--text-muted)] text-xs">{order.shipping_phone}</p>
                     </td>
                     <td className="px-4 py-3 text-right font-semibold text-[var(--foreground)] tabular-nums">
-                      {payment?.amount_display ?? order.total_amount_display}
+                      {hasModules
+                        ? `${bookCount} buku`
+                        : payment?.amount_display ?? order.total_amount_display}
                     </td>
                     <td className="px-4 py-3 text-center">
                       <span className={`text-xs font-medium px-2 py-1 ${ORDER_STATUS_COLORS[order.status] || 'bg-[var(--surface-sunken)] text-[var(--text-body)] rounded-r-sm'}`}>
-                        {order.status_label}
+                        {hasModules && order.status === 'pending' ? 'Menunggu konfirmasi' : order.status_label}
                       </span>
                     </td>
                     <td className="px-4 py-3 text-center">
                       {payment ? (
                         <span className={`text-xs font-medium px-2 py-1 ${PAYMENT_STATUS_COLORS[payment.status] || 'bg-[var(--surface-sunken)] text-[var(--text-muted)] rounded-r-sm'}`}>
-                          {payment.payment_status_label}
+                          {hasModules && order.status === 'pending' ? 'Menunggu billing'
+                            : hasModules && order.status === 'awaiting_payment' && payment.proof_path
+                              ? 'Bukti diterima' : payment.payment_status_label}
                         </span>
                       ) : (
                         <span className="text-[var(--border-default)] text-xs">-</span>
@@ -325,13 +363,17 @@ export default function AdminOrdersPage() {
                       <div className="flex flex-col gap-1 items-center">
                         {canConfirmKarunika && (
                           <button
-                            onClick={() => handleConfirmKarunika(order.id)}
+                            onClick={() => handleConfirmKarunika(order.id, hasModules)}
                             disabled={busy || pendingRequests.length > 0}
                             title={pendingRequests.length > 0 ? 'Selesaikan permintaan terlebih dahulu' : undefined}
                             className="bg-amber-500 text-slate-900 text-xs px-3 py-2 rounded-lg hover:bg-amber-600 disabled:opacity-50 transition-colors font-semibold w-full active:scale-[0.98]"
                           >
-                            {confirmingKarunika === order.id ? 'Memproses...' : 'Konfirmasi Karunika'}
+                            {confirmingKarunika === order.id ? 'Memproses...' : hasModules ? 'Tandai billing sudah dikirim' : 'Konfirmasi Karunika'}
                           </button>
+                        )}
+                        {order.status === 'pending' && (
+                          <button type="button" disabled={busy} onClick={() => rejectOrder(order)}
+                            className="rounded-lg border border-red-300 px-3 py-2 text-xs font-semibold text-red-700">Tolak pesanan</button>
                         )}
                         {canConfirmPayment && (
                           <button
@@ -375,7 +417,7 @@ export default function AdminOrdersPage() {
                   {isExpanded && order.status === 'awaiting_payment' && payment && (
                     <tr>
                       <td colSpan={7} className="px-4 pb-2 pt-0 bg-blue-50/40">
-                        <div className="border border-blue-100 rounded-xl px-4 py-3 mt-1.5 text-xs space-y-1">
+                        {!hasModules && <div className="border border-blue-100 rounded-xl px-4 py-3 mt-1.5 text-xs space-y-1">
                           <p className="font-semibold text-[var(--text-body)] mb-2">Rincian Biaya</p>
                           <div className="flex justify-between text-[var(--text-body)]">
                             <span>Subtotal Item</span>
@@ -398,7 +440,7 @@ export default function AdminOrdersPage() {
                             <span>Total</span>
                             <span className="tabular-nums">{payment.amount_display}</span>
                           </div>
-                        </div>
+                        </div>}
                         <div className="flex gap-6 text-xs py-2 border border-blue-100 rounded-xl px-4 mt-2">
                           <div className="flex-1">
                             <p className="font-semibold text-[var(--text-body)] mb-1">Bukti Bayar Pembeli</p>
@@ -460,7 +502,7 @@ export default function AdminOrdersPage() {
                               <div key={item.id} className="flex items-center justify-between gap-3 px-3 py-2 text-xs">
                                 <ItemLabel item={item} />
                                 <span className={`tabular-nums shrink-0 ${item.request_status === 'rejected' ? 'text-[var(--text-muted)] line-through' : 'font-semibold text-[var(--text-body)]'}`}>
-                                  {item.subtotal_display}
+                                  {item.item_type === 'merch' ? item.subtotal_display : '—'}
                                 </span>
                                 <div className="shrink-0">
                                   {item.request_status === 'rejected' ? (
@@ -468,7 +510,7 @@ export default function AdminOrdersPage() {
                                   ) : (
                                     <button
                                       onClick={() => handleRequestStatus(order.id, item.id, 'rejected')}
-                                      disabled={updatingRequest === item.id}
+                                      disabled={updatingRequest === item.id || order.status !== 'pending'}
                                       className="bg-red-600 text-white px-2 py-1 rounded-lg hover:bg-red-700 disabled:opacity-50 transition-colors font-semibold active:scale-[0.98]"
                                     >
                                       {updatingRequest === item.id ? '...' : 'Tolak'}
@@ -494,13 +536,13 @@ export default function AdminOrdersPage() {
                               <div key={item.id} className="flex items-center justify-between gap-3 px-3 py-2 text-xs">
                                 <ItemLabel item={item} />
                                 <span className="font-semibold text-[var(--text-body)] tabular-nums shrink-0">
-                                  {isZeroPrice && item.request_status !== 'rejected'
+                                  {item.item_type !== 'merch' ? '—' : isZeroPrice && item.request_status !== 'rejected'
                                     ? <span className="text-xs text-[var(--text-muted)] italic font-normal">Harga menyusul</span>
                                     : item.subtotal_display
                                   }
                                 </span>
                                 <div className="flex items-center gap-1.5 shrink-0">
-                                  {item.request_status === 'pending' ? (
+                                  {item.request_status === 'pending' && order.status === 'pending' ? (
                                     pricingItem === item.id ? (
                                       <div className="flex items-center gap-1.5">
                                         <span className="text-[var(--text-body)]">Rp</span>
@@ -531,7 +573,7 @@ export default function AdminOrdersPage() {
                                       <>
                                         <button
                                           onClick={() => {
-                                            if (isZeroPrice) {
+                                            if (item.item_type === 'merch' && isZeroPrice) {
                                               setPricingItem(item.id);
                                               setPriceInput('');
                                             } else {
@@ -558,7 +600,7 @@ export default function AdminOrdersPage() {
                                         ? 'bg-emerald-50 text-emerald-700'
                                         : 'bg-red-50 text-red-600'
                                     }`}>
-                                      {item.request_status === 'approved' ? 'Disetujui' : 'Ditolak'}
+                                      {item.request_status === 'approved' ? 'Disetujui' : item.request_status === 'rejected' ? 'Ditolak' : 'Ditutup'}
                                     </span>
                                   )}
                                 </div>
@@ -576,6 +618,7 @@ export default function AdminOrdersPage() {
             </tbody>
           </table>
         </div>
+        </section>)
       )}
     </div>
   );
