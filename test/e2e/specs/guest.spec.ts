@@ -14,7 +14,7 @@ test.describe('a visitor without an account', () => {
 
     await expect(page.getByText('MKDU4109')).toBeVisible();
     await expect(page.getByText('Rp 50.000')).toHaveCount(0);
-    await expect(page.getByText(/Stok tidak tersedia/)).toBeVisible();
+    await expect(page.getByText(/Tersedia · Billing dari pusat/)).toBeVisible();
   });
 
   test('is sent to log in when they try to add something to a cart', async ({ page, api }) => {
@@ -85,7 +85,8 @@ test.describe('the catalogue is honest about price and stock', () => {
 
     await page.goto('/modules');
 
-    await expect(page.getByText('Rp 50.000')).toBeVisible();
+    await expect(page.getByText(/Stok tidak tersedia/)).toBeVisible();
+    await expect(page.getByText('Rp 50.000')).toHaveCount(0);
     await expect(page.getByRole('button', { name: 'Minta Buku Ini' })).toBeVisible();
   });
 
