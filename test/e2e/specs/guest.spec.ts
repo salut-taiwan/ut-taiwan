@@ -1,6 +1,6 @@
 import { test, expect } from '../fixtures';
 import {
-  modulePriced, moduleUnpriced, moduleOutOfStock, studentProfile, signIn,
+  emptyCart, modulePriced, moduleUnpriced, moduleOutOfStock, studentProfile, signIn,
 } from '../support/apiStubs';
 
 // What someone can do before they have an account, and what the catalogue
@@ -160,4 +160,23 @@ test('a missing book requires a title and survives a reload through checkout', a
   await expect(page.getByText(/TEST9999 Buku pengujian/)).toBeVisible();
   await page.getByRole('button', { name: 'Hapus TEST9999' }).click();
   await expect(page.getByText(/Tambahkan modul ke keranjang sebelum checkout/)).toBeVisible();
+});
+
+test('a different edition can be added alongside three catalogue books', async ({ page, api }) => {
+  await signIn(page);
+  const items = ['A1001','B1002','C1003'].map(code => ({
+    id: code, itemType: 'module', moduleName: 'Buku ' + code[0], tboCode: code, quantity: 1,
+  }));
+  await api({ me: studentProfile, cart: { ...emptyCart, items, itemCount: 3 } });
+  await page.route('**/api/modules/search**', route => route.fulfill({ json: [modulePriced] }));
+  await page.goto('/modules');
+  await page.getByPlaceholder(/Cari kode atau nama modul/).fill('D1004');
+  await expect(page.getByText('MKDU4109')).toBeVisible();
+  await page.getByRole('button', { name: /Isi data modul di sini/ }).click();
+  await page.getByLabel('Nama modul', { exact: true }).fill('Buku D');
+  await page.locator('form').getByRole('button', { name: 'Tambah ke Keranjang' }).click();
+  await page.getByRole('link', { name: 'Lihat Keranjang' }).click();
+  for (const letter of 'ABCD') await expect(page.getByText('Buku ' + letter, { exact: true })).toBeVisible();
+  await page.goto('/checkout');
+  for (const code of ['A1001','B1002','C1003','D1004']) await expect(page.getByText(new RegExp(code + ' Buku'))).toBeVisible();
 });

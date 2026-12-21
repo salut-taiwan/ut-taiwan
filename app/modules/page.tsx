@@ -134,6 +134,13 @@ export default function ModulesPage() {
             </div>
           )}
 
+          {!searching && searchResults !== null && searchResults.length > 0 && (
+            <div className="mx-auto my-8 max-w-md text-center">
+              <p className="mb-3 text-sm text-[var(--text-body)]">Kode atau edisinya berbeda? Masukkan data buku yang kamu butuhkan.</p>
+              <ManualRequest key={searchQuery} query={searchQuery.trim()} />
+            </div>
+          )}
+
           {/* Pagination - only show when not searching */}
           {searchResults === null && totalPages > 1 && (
             <div className="flex justify-center items-center gap-2 mt-8">
@@ -199,6 +206,7 @@ function ManualRequest({ query }: { query: string }) {
         setAdded(true);
       }}>
       <h3 className="font-semibold">Isi data modul</h3>
+      <p className="text-sm">Buku ini akan digabung dengan buku lain di keranjang.</p>
       <label className="block text-sm font-medium">Kode modul
         <input required maxLength={30} className={field} placeholder="Contoh EKMA4111" value={code} onChange={e => setCode(e.target.value)} />
       </label>
