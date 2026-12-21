@@ -118,14 +118,14 @@ describe('searching', () => {
     expect(await screen.findByText('MKDU4109')).toBeInTheDocument();
   });
 
-  test('a failing search shows no results rather than breaking the page', async () => {
+  test('a network failure is distinct from a missing book', async () => {
     server.use(http.get(url('/modules/search'), () => HttpResponse.error()));
     await show();
 
     await userEvent.type(searchBox(), 'matematika');
 
     expect(
-      await screen.findByRole('heading', { name: 'Modul tidak ditemukan' }, { timeout: 3000 }),
+      await screen.findByRole('heading', { name: 'Pencarian gagal' }, { timeout: 3000 }),
     ).toBeInTheDocument();
   });
 });
@@ -151,5 +151,36 @@ describe('paging through the catalogue', () => {
     await userEvent.click(screen.getByRole('button', { name: 'Selanjutnya' }));
 
     await waitFor(() => expect(seen).toContain('2'));
+  });
+});
+
+describe('manual book requests', () => {
+  test('a signed-in student can complete a missing book and review it in the cart', async () => {
+    server.use(http.get(url('/modules/search'), () => HttpResponse.json([])));
+    renderPage(<ModulesPage />, { as: 'student' });
+    await userEvent.type(searchBox(), 'd1004');
+    const open = () => screen.findByRole('button', { name: /Isi data modul di sini/ }, { timeout: 4000 });
+    await userEvent.click(await open());
+    await userEvent.click(screen.getByRole('button', { name: 'Batal' }));
+    await userEvent.click(await open());
+    const code = screen.getByLabelText('Kode modul');
+    expect(code).toHaveValue('D1004');
+    const add = screen.getByRole('button', { name: 'Tambah ke Keranjang' });
+    expect(add).toBeDisabled();
+    await userEvent.clear(code);
+    await userEvent.type(screen.getByLabelText('Nama modul'), 'Buku D');
+    expect(add).toBeDisabled();
+    await userEvent.type(code, 'd1004');
+    await userEvent.click(add);
+    expect(screen.getByRole('link', { name: 'Lihat Keranjang' })).toHaveAttribute('href', '/cart');
+    expect(screen.getByText(/D1004 sudah masuk/)).toBeVisible();
+  });
+
+  test('visitors can return to their search after login', async () => {
+    server.use(http.get(url('/modules/search'), () => HttpResponse.json([])));
+    await show();
+    await userEvent.type(searchBox(), 'abc123');
+    await userEvent.click(await screen.findByRole('button', { name: /Isi data modul di sini/ }, { timeout: 4000 }));
+    expect(screen.getByRole('link', { name: /Masuk untuk mengisi/ })).toHaveAttribute('href', '/login?redirect=%2Fmodules%3Fcari%3Dabc123');
   });
 });

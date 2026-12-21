@@ -49,3 +49,21 @@ describe('monthly requests', () => {
     expect(moduleWorkbook([{ ...pending, status: 'paid' }])).toBeNull();
   });
 });
+
+test('one order with three catalogued books and one typed book includes all four in both worksheets', () => {
+  const codes = ['A1001', 'B1002', 'C1003', 'D1004'];
+  const workbook = moduleWorkbook([order({
+    order_number: 'UT-ABCD', status: 'pending', users: { name: 'Mahasiswa Uji' },
+    order_items: codes.map((code, i) => orderItem({
+      id: code, module_code: code, module_name: 'Buku ' + 'ABCD'[i], quantity: 1, item_type: 'module',
+    })),
+  })]);
+  const files = unzipSync(workbook!);
+  for (const sheet of [1, 2]) {
+    const xml = strFromU8(files['xl/worksheets/sheet' + sheet + '.xml']);
+    expect(xml.match(/<row /g)).toHaveLength(5);
+    for (const code of codes) expect(xml).toContain(code);
+    expect(xml).toContain('Buku D');
+    if (sheet === 1) expect(xml.match(/UT-ABCD/g)).toHaveLength(4);
+  }
+});
