@@ -226,7 +226,7 @@ export interface OrderDTO {
   // Computed by backend
   // One checkout maps the whole cart into one order, so an order can hold both
   // modules and merchandise ('mixed'). Admin list only.
-  users?: { name: string } | null;
+  users?: { name: string; nim?: string | null } | null;
   order_kind?: 'module' | 'merch' | 'mixed';
   step_index?: number;
   can_cancel?: boolean;

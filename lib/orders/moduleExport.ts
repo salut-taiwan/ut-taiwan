@@ -30,7 +30,7 @@ function worksheet(rows: Cell[][], widths: number[]) {
 }
 
 export function moduleWorkbook(orders: OrderDTO[]) {
-  const details: Cell[][] = [['Nomor pesanan', 'Nama mahasiswa', 'Kode buku', 'Judul buku', 'Jumlah']];
+  const details: Cell[][] = [['Nomor pesanan', 'Nama mahasiswa', 'NIM', 'Kode buku', 'Judul buku', 'Jumlah']];
   const totals = new Map<string, { code: string; title: string; quantity: number }>();
   for (const order of orders) {
     if (order.status !== 'pending') continue;
@@ -40,7 +40,7 @@ export function moduleWorkbook(orders: OrderDTO[]) {
       if (!code) throw new Error(`Periksa kode modul pada pesanan ${order.order_number}.`);
       if (!order.users?.name) throw new Error(`Nama mahasiswa untuk ${order.order_number} belum tersedia. Muat ulang halaman.`);
       const key = code.toUpperCase();
-      details.push([order.order_number, order.users.name, code, item.module_name, item.quantity]);
+      details.push([order.order_number, order.users.name, order.users.nim?.trim() || 'Belum diisi', code, item.module_name, item.quantity]);
       const row = totals.get(key) ?? { code, title: item.module_name, quantity: 0 };
       row.quantity += item.quantity;
       totals.set(key, row);
@@ -52,7 +52,7 @@ export function moduleWorkbook(orders: OrderDTO[]) {
     summary.push([row.code, row.title, row.quantity]);
   }
   const sheets = [
-    { name: 'Rincian mahasiswa', xml: worksheet(details, [20, 32, 18, 55, 12]) },
+    { name: 'Rincian mahasiswa', xml: worksheet(details, [20, 32, 22, 18, 55, 12]) },
     { name: 'Rekap pusat', xml: worksheet(summary, [18, 55, 20]) },
   ];
   const files: Record<string, Uint8Array> = {

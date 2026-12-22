@@ -629,3 +629,8 @@ describe('when the queue cannot be loaded', () => {
     expect(await screen.findByText(/Gagal memuat/)).toBeInTheDocument();
   });
 });
+
+test('the module queue identifies the account with its NIM', async () => {
+  await show([fx.order({ order_kind: 'module', users: { name: 'Ana', nim: '001234567' } })]);
+  expect(screen.getByText('NIM 001234567')).toBeVisible();
+});
