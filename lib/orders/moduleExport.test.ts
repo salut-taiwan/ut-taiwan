@@ -43,6 +43,7 @@ describe('monthly requests', () => {
     const files = unzipSync(workbook!);
     const rows = strFromU8(files['xl/worksheets/sheet1.xml']);
     expect(rows).toContain('=Nama &amp; Tes');
+    expect(rows).toContain('Belum diisi');
     expect(rows).not.toMatch(/Botol|SKIP|<f>/);
     expect(rows.match(/<row /g)).toHaveLength(3);
     expect(strFromU8(files['xl/worksheets/sheet2.xml'])).toContain('<v>5</v>');
@@ -53,7 +54,7 @@ describe('monthly requests', () => {
 test('one order with three catalogued books and one typed book includes all four in both worksheets', () => {
   const codes = ['A1001', 'B1002', 'C1003', 'D1004'];
   const workbook = moduleWorkbook([order({
-    order_number: 'UT-ABCD', status: 'pending', users: { name: 'Mahasiswa Uji' },
+    order_number: 'UT-ABCD', status: 'pending', users: { name: 'Mahasiswa Uji', nim: '001234567' },
     order_items: codes.map((code, i) => orderItem({
       id: code, module_code: code, module_name: 'Buku ' + 'ABCD'[i], quantity: 1, item_type: 'module',
     })),
@@ -64,6 +65,13 @@ test('one order with three catalogued books and one typed book includes all four
     expect(xml.match(/<row /g)).toHaveLength(5);
     for (const code of codes) expect(xml).toContain(code);
     expect(xml).toContain('Buku D');
-    if (sheet === 1) expect(xml.match(/UT-ABCD/g)).toHaveLength(4);
+    if (sheet === 1) {
+      expect(xml.match(/UT-ABCD/g)).toHaveLength(4);
+      expect(xml).toContain('>NIM<');
+      expect(xml.match(/>001234567</g)).toHaveLength(4);
+      expect(xml).toContain('r="C2" t="inlineStr"');
+    } else {
+      expect(xml).not.toMatch(/001234567|NIM/);
+    }
   }
 });

@@ -319,3 +319,9 @@ describe('a visitor who is not signed in', () => {
     await waitFor(() => expect(push).toHaveBeenCalledWith('/login'));
   });
 });
+
+test('module checkout displays the NIM from the account with a profile link', async () => {
+  await show({ profile: withAddress({ nim: '001234567' }) });
+  expect(screen.getByText('NIM 001234567')).toBeVisible();
+  expect(screen.getByRole('link', { name: 'Ubah di profil' })).toHaveAttribute('href', '/profile');
+});

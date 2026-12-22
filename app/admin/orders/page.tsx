@@ -336,6 +336,11 @@ export default function AdminOrdersPage() {
                     </td>
                     <td className="px-4 py-3">
                       <p className="text-[var(--foreground)] font-medium">{order.users?.name ?? order.shipping_name}</p>
+                        {hasModules && (
+                          <p className="mt-0.5 text-xs tabular-nums text-[var(--text-body)]">
+                            {order.users?.nim?.trim() ? 'NIM ' + order.users.nim.trim() : 'NIM belum diisi'}
+                          </p>
+                        )}
                       <p className="text-[var(--text-muted)] text-xs">{order.shipping_phone}</p>
                     </td>
                     <td className="px-4 py-3 text-right font-semibold text-[var(--foreground)] tabular-nums">

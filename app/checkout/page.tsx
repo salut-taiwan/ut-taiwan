@@ -30,6 +30,7 @@ export default function CheckoutPage() {
   const { user, isLoading: authLoading } = useAuth();
   const { syncCartCount, manualBooks, saveBooks } = useCart();
   const { showToast } = useToast();
+  const [nim, setNim] = useState('');
   const [cart, setCart] = useState<CartDTO | null>(null);
   const [profileAddressLines, setProfileAddressLines] = useState<string[] | null>(null);
   const [loading, setLoading] = useState(true);
@@ -64,6 +65,7 @@ export default function CheckoutPage() {
     }
 
     Promise.all([api.cart.get(), api.auth.getMe()]).then(([cartData, profileData]) => {
+      setNim(profileData.nim?.trim() || '');
       setCart(cartData);
       const addr: ProfileAddress = {
         name: profileData.name || '',
@@ -286,6 +288,14 @@ export default function CheckoutPage() {
           <div className="lg:col-span-1">
             <div className="bg-[var(--surface)] border border-[var(--border-subtle)] rounded-2xl shadow-[var(--shadow-sm)] p-5 sticky top-24">
               <h2 className="font-semibold text-[var(--foreground)] mb-4">Ringkasan Pesanan</h2>
+              {hasModules && (
+                <div className="mb-4 flex flex-wrap items-center justify-between gap-2 rounded-xl bg-[var(--surface-sunken)] px-3 py-2.5 text-sm">
+                  <span className="font-medium tabular-nums">{nim ? 'NIM ' + nim : 'NIM belum diisi'}</span>
+                  <Link href="/profile" className="text-xs font-semibold underline underline-offset-2">
+                    {nim ? 'Ubah di profil' : 'Lengkapi profil'}
+                  </Link>
+                </div>
+              )}
               <div className="space-y-2 text-sm mb-4 max-h-48 overflow-y-auto">
                 {cart.items.map(item => (
                   <div key={item.id} className="flex justify-between gap-2 items-start">
