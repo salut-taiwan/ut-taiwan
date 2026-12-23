@@ -44,6 +44,17 @@ describe('what is in the cart', () => {
     expect(screen.queryByText(/NT\$1,700 \/ eks/)).not.toBeInTheDocument();
   });
 
+  test('retired merchandise can be removed but cannot be requested or checked out', async () => {
+    await show(fx.cart({
+      hasStaleItems: true,
+      items: [fx.cartItem({ itemType: 'merch', productNameSnapshot: 'Almamater UT', isStale: true })],
+    }));
+    expect(screen.getByText(/Almamater sudah termasuk/)).toBeVisible();
+    expect(screen.queryByText('Ubah ke Permintaan')).toBeNull();
+    expect(screen.getByRole('button', { name: /Hapus Almamater UT/ })).toBeEnabled();
+    expect(checkout()).toBeDisabled();
+  });
+
   test('merchandise shows its product name and variant instead of a module code', async () => {
     await show(
       fx.cart({
