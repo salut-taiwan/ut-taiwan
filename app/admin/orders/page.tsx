@@ -266,7 +266,7 @@ export default function AdminOrdersPage() {
       {kindTab !== 'merch' && visibleOrders.length > 0 && (
         <p className="mb-4 text-sm text-[var(--text-muted)]">
           Excel memuat NIM dan status di Rincian mahasiswa. Rekap pusat hanya menghitung modul yang menunggu konfirmasi.
-          Lihat pesanan batal, gagal, ditolak, atau sudah diproses di lembar Tidak dihitung.
+          Lihat pesanan batal, gagal, ditolak, atau yang telah diproses di lembar Tidak dihitung.
         </p>
       )}
       {visibleOrders.length === 0 ? (
