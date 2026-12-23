@@ -29,31 +29,59 @@ function worksheet(rows: Cell[][], widths: number[]) {
   return `<worksheet xmlns="${sheetNamespace}"><cols>${cols}</cols><sheetData>${data}</sheetData></worksheet>`;
 }
 
+const orderLabels = {
+  pending: 'Menunggu konfirmasi', awaiting_payment: 'Menunggu pembayaran',
+  paid: 'Dibayar', processing: 'Diproses', shipped: 'Dikirim',
+  delivered: 'Diterima', cancelled: 'Dibatalkan',
+};
+
+const paymentLabels = {
+  pending: 'Menunggu pembayaran', paid: 'Dibayar', failed: 'Gagal',
+  expired: 'Kedaluwarsa', refunded: 'Dana dikembalikan',
+};
+
 export function moduleWorkbook(orders: OrderDTO[]) {
-  const details: Cell[][] = [['Nomor pesanan', 'Nama mahasiswa', 'NIM', 'Kode buku', 'Judul buku', 'Jumlah']];
+  const header = ['Nomor pesanan', 'Nama mahasiswa', 'NIM', 'Kode buku', 'Judul buku', 'Jumlah',
+    'Status pesanan', 'Status pembayaran', 'Status modul'];
+  const widths = [22, 32, 22, 18, 55, 12, 28, 32, 23];
+  const details: Cell[][] = [header];
+  const excluded: Cell[][] = [header];
   const totals = new Map<string, { code: string; title: string; quantity: number }>();
   for (const order of orders) {
-    if (order.status !== 'pending') continue;
+    const payments = order.payments ?? [];
+    const awaitingBilling = order.status === 'pending' && payments.every(p => p.status === 'pending');
+    const paymentStatus = payments.map(p => paymentLabels[p.status] ?? p.status).join(', ') || 'Belum ada';
     for (const item of order.order_items ?? []) {
-      if (item.item_type === 'merch' || item.request_status === 'rejected') continue;
-      const code = item.module_code?.trim();
-      if (!code) throw new Error(`Periksa kode modul pada pesanan ${order.order_number}.`);
-      if (!order.users?.name) throw new Error(`Nama mahasiswa untuk ${order.order_number} belum tersedia. Muat ulang halaman.`);
+      if (item.item_type === 'merch' || item.sku_id) continue;
+      const rejected = item.request_status === 'rejected' || item.display_status === 'rejected';
+      const include = awaitingBilling && !rejected;
+      const code = item.module_code?.trim() || '';
+      const name = order.users?.name?.trim();
+      if (include && !code) throw new Error(`Periksa kode modul pada pesanan ${order.order_number}.`);
+      if (include && !name) throw new Error(`Nama mahasiswa untuk ${order.order_number} belum tersedia. Muat ulang halaman.`);
+      const line = [order.order_number, name || 'Belum diisi', order.users?.nim?.trim() || 'Belum diisi',
+        code, item.module_name, item.quantity, orderLabels[order.status] ?? order.status, paymentStatus,
+        rejected ? 'Ditolak' : include ? 'Masuk rekap' : 'Tidak dihitung'];
+      if (!include) {
+        excluded.push(line);
+        continue;
+      }
+      details.push(line);
       const key = code.toUpperCase();
-      details.push([order.order_number, order.users.name, order.users.nim?.trim() || 'Belum diisi', code, item.module_name, item.quantity]);
       const row = totals.get(key) ?? { code, title: item.module_name, quantity: 0 };
       row.quantity += item.quantity;
       totals.set(key, row);
     }
   }
-  if (!totals.size) return null;
+  if (!totals.size && excluded.length === 1) return null;
   const summary: Cell[][] = [['Kode buku', 'Judul buku', 'Jumlah eksemplar']];
   for (const row of [...totals.values()].sort((a, b) => a.code.localeCompare(b.code))) {
     summary.push([row.code, row.title, row.quantity]);
   }
   const sheets = [
-    { name: 'Rincian mahasiswa', xml: worksheet(details, [20, 32, 22, 18, 55, 12]) },
+    { name: 'Rincian mahasiswa', xml: worksheet(details, widths) },
     { name: 'Rekap pusat', xml: worksheet(summary, [18, 55, 20]) },
+    { name: 'Tidak dihitung', xml: worksheet(excluded, widths) },
   ];
   const files: Record<string, Uint8Array> = {
     '[Content_Types].xml': xmlBytes(`<Types xmlns="${packageNamespace}/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Override PartName="/xl/workbook.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet.main+xml"/>${sheets.map((_, i) => `<Override PartName="/xl/worksheets/sheet${i + 1}.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml"/>`).join('')}</Types>`),

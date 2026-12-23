@@ -1,6 +1,6 @@
 import { describe, expect, test, vi } from 'vitest';
 import { strFromU8, unzipSync } from 'fflate';
-import { order, orderItem } from '@/test/fixtures';
+import { order, orderItem, payment } from '@/test/fixtures';
 import { groupOrderMonths } from './months';
 import { downloadModuleWorkbook, moduleWorkbook } from './moduleExport';
 
@@ -47,7 +47,8 @@ describe('monthly requests', () => {
     expect(rows).not.toMatch(/Botol|SKIP|<f>/);
     expect(rows.match(/<row /g)).toHaveLength(3);
     expect(strFromU8(files['xl/worksheets/sheet2.xml'])).toContain('<v>5</v>');
-    expect(moduleWorkbook([{ ...pending, status: 'paid' }])).toBeNull();
+    expect(strFromU8(files['xl/worksheets/sheet3.xml'])).toContain('Ditolak');
+    expect(moduleWorkbook([{ ...pending, order_items: [orderItem({ item_type: 'merch' })] }])).toBeNull();
   });
 });
 
@@ -74,4 +75,35 @@ test('one order with three catalogued books and one typed book includes all four
       expect(xml).not.toMatch(/001234567|NIM/);
     }
   }
+});
+
+test('historical orders keep current profile NIM and unsuccessful payments never increase totals', () => {
+  const old = order({
+    status: 'pending', created_at: '2024-03-10T12:00:00Z',
+    users: { name: 'Ana', nim: ' 001234567 ' },
+    order_items: [orderItem({ module_code: 'ABC1', quantity: 2 })],
+  });
+  const files = unzipSync(moduleWorkbook([
+    old,
+    { ...old, order_number: 'BATAL', status: 'cancelled', payments: [payment({ status: 'failed' })] },
+    { ...old, order_number: 'GAGAL', payments: [payment({ status: 'failed' })] },
+    { ...old, order_number: 'EXPIRED', payments: [payment({ status: 'expired' })] },
+    { ...old, order_number: 'REFUND', payments: [payment({ status: 'refunded' })] },
+  ])!);
+  const active = strFromU8(files['xl/worksheets/sheet1.xml']);
+  expect(active).toContain('>001234567<');
+  expect(active).toContain('Menunggu konfirmasi');
+  expect(active).not.toMatch(/BATAL|GAGAL|EXPIRED|REFUND/);
+  const central = strFromU8(files['xl/worksheets/sheet2.xml']);
+  expect(central).toContain('<v>2</v>');
+  expect(central).not.toMatch(/001234567|Ana/);
+  const excluded = strFromU8(files['xl/worksheets/sheet3.xml']);
+  expect(excluded.match(/>001234567</g)).toHaveLength(4);
+  for (const label of ['Dibatalkan', 'Gagal', 'Kedaluwarsa', 'Dana dikembalikan']) expect(excluded).toContain(label);
+});
+
+test('a cancelled-only month has history and no central quantities', () => {
+  const files = unzipSync(moduleWorkbook([order({ status: 'cancelled', users: null })])!);
+  expect(strFromU8(files['xl/worksheets/sheet2.xml'])).not.toContain('<v>');
+  expect(strFromU8(files['xl/worksheets/sheet3.xml'])).toContain('Dibatalkan');
 });

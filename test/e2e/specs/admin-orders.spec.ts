@@ -149,9 +149,16 @@ test.describe('resolving a request item', () => {
     await openAdmin(page, api, [order({ users: { name: 'Budi' } }),
       order({ id: 'o-2', order_number: 'UT-2026-10002', created_at: '2026-04-02T05:00:00Z', users: { name: 'Ani' } })]);
     const april = page.locator('section').filter({ has: page.getByRole('heading', { name: /April 2026/ }) }).last();
+    await expect(april.getByText('UT-2026-10002')).toBeVisible();
+    await page.route('**/api/orders/admin/all', route => route.fulfill({ json: [
+      order({ id: 'o-2', order_number: 'UT-2026-10002', created_at: '2026-04-02T05:00:00Z',
+        users: { name: 'Ani', nim: '001234567' }, status: 'cancelled', status_label: 'Dibatalkan' }),
+    ] }));
     const download = page.waitForEvent('download');
     await april.getByRole('button', { name: /Ekspor Excel/ }).click();
     expect((await download).suggestedFilename()).toBe('Permintaan-Modul-2026-04.xlsx');
+    await expect(april.getByText('NIM 001234567')).toBeVisible();
+    await expect(april.getByText('Dibatalkan')).toBeVisible();
   });
 
   test('billing can proceed with legacy module requests', async ({ page, api }) => {

@@ -445,7 +445,7 @@ export const api = {
     getRun: (id: string) => apiFetch<ScraperRunDTO>(`/scraper/runs/${id}`),
   },
   admin: {
-    listOrders: () => apiFetch<OrderDTO[]>('/orders/admin/all'),
+    listOrders: () => apiFetch<OrderDTO[]>('/orders/admin/all', { cache: 'no-store' }),
     confirmPayment: (orderId: string) =>
       apiFetch(`/payments/${orderId}/confirm`, { method: 'POST' }),
     updateOrderStatus: (orderId: string, status: string) =>
