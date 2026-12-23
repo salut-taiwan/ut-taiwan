@@ -1,58 +1,43 @@
 import { test, expect } from '@playwright/test';
 
-// The free almet is claim-gated: one per semester-1 SALUT member, once ever.
-// The guard that enforces "once" lives in SQL and was dead code until this
-// week — it read `.rows` off a postgres.js Result, which has no such property,
-// so it always saw zero prior claims and a member could claim repeatedly.
-//
-// Unit and system tests cover the SQL now. This is the only place the browser,
-// the API and the database all run together for it. Note the rule keys on a
-// *paid* order, so exhausting the claim needs a full checkout plus an admin
-// confirming payment — that half stays in the system tier.
-test.describe.serial('a SALUT member, against the real API', () => {
-  async function openFreeAlmet(page: import('@playwright/test').Page) {
+test.describe.serial('active SALUT member', () => {
+  test('standalone almamater products are retired', async ({ page }) => {
     await page.goto('/toko');
-    await page.getByRole('link', { name: /Gratis SALUT/ }).click();
-    await expect(page.getByRole('heading', { name: /Gratis SALUT/ })).toBeVisible();
-  }
-
-  test('cannot claim before choosing a size', async ({ page }) => {
-    // A claim is once ever, so an accidental wrong-size claim is
-    // unrecoverable. The CTA is a disabled gate until a size is picked.
-    await openFreeAlmet(page);
-
-    await expect(page.getByRole('button', { name: /Pilih ukuran/ }))
-      .toBeVisible({ timeout: 15_000 });
+    await expect(page.getByRole('heading', { name: 'Toko UT Taiwan' })).toBeVisible();
+    await expect(page.getByRole('link', { name: /almamater|Gratis SALUT/i })).toHaveCount(0);
   });
 
-  test('is offered the claim once a size is chosen', async ({ page }) => {
-    // The label comes from the backend's own eligibility check — a
-    // semester-1 member who has not claimed before.
-    await openFreeAlmet(page);
-
-    await page.getByRole('button', { name: 'M', exact: true }).click();
-
-    await expect(page.getByRole('button', { name: 'Klaim Gratis' })).toBeVisible();
-  });
-
-  test('can claim it once', async ({ page }) => {
-    await openFreeAlmet(page);
-    await page.getByRole('button', { name: 'M', exact: true }).click();
-
-    await page.getByRole('button', { name: 'Klaim Gratis' }).click();
+  test('can put a real module in a real cart', async ({ page }) => {
+    await page.goto('/modules');
+    const card = page.locator('div', { hasText: 'E2E-PRICED' }).last();
+    await card.getByRole('button', { name: 'Tambah ke Keranjang' }).click();
 
     await page.goto('/cart');
-    await expect(page.getByText(/Gratis SALUT/)).toBeVisible({ timeout: 15_000 });
+    await expect(page.getByText('Modul Berharga')).toBeVisible();
   });
 
-  test('putting it in the cart does not burn the entitlement', async ({ page }) => {
-    // "Once ever" is keyed on an order with a *paid* payment, not on a cart
-    // item — so a member who abandons a cart keeps their jacket. If this ever
-    // starts reading cart rows, this test is what notices.
-    await openFreeAlmet(page);
+  test('can submit a module order for billing', async ({ page }) => {
+    await page.goto('/cart');
+    await page.getByRole('button', { name: 'Lanjut ke Checkout' }).click();
+    await page.getByRole('checkbox').check();
+    await page.getByRole('button', { name: 'Lanjut ke Checkout' }).last().click();
 
-    await expect(page.getByRole('button', { name: 'Sudah Diklaim' })).toHaveCount(0);
-    await page.getByRole('button', { name: 'M', exact: true }).click();
-    await expect(page.getByRole('button', { name: 'Klaim Gratis' })).toBeVisible();
+    await expect(page).toHaveURL(/\/checkout/);
+    await page.getByRole('button', { name: 'Pesan Sekarang' }).click();
+
+    // Lands on the new order, which now exists with a number the backend made.
+    await expect(page).toHaveURL(/\/orders\/[0-9a-f-]{36}\?new=1/, { timeout: 15_000 });
+    await expect(page.getByText(/^UT-/).first()).toBeVisible();
   });
+
+  test('the new order is waiting on a stock check, not on payment', async ({ page }) => {
+    // A fresh order is 'pending' until an admin confirms Karunika stock, so
+    // the student must not be shown bank details yet — paying early is what
+    // produces the refund requests.
+    await page.goto('/orders');
+    await page.getByText(/^UT-/).first().click();
+
+    await expect(page.getByText(/Menunggu billing dari pusat/)).toBeVisible();
+  });
+
 });

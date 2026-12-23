@@ -20,7 +20,8 @@ async function show(payload: unknown = guides) {
         : HttpResponse.json(payload as never),
     ),
   );
-  render(await PanduanPage());
+  render(<PanduanPage />);
+  await screen.findByRole('heading', { name: 'Panduan UT Taiwan' });
 }
 
 describe('the guide library', () => {
@@ -42,7 +43,6 @@ describe('the guide library', () => {
   });
 
   test('a backend that cannot be reached still renders the page', async () => {
-    // It is statically revalidated; a failed revalidate must not 500 the page.
     await show('error');
 
     expect(screen.getByRole('heading', { name: 'Panduan UT Taiwan' })).toBeInTheDocument();

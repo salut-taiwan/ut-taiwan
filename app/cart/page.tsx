@@ -1,5 +1,6 @@
 'use client';
 
+import { OrderAction } from '@/components/layout/AccessGate';
 import { useEffect, useState } from 'react';
 import Link from 'next/link';
 import Image from 'next/image';
@@ -206,7 +207,8 @@ export default function CartPage() {
                       ? <p className="text-xs text-[var(--text-muted)] italic">Harga menyusul</p>
                       : <p className="text-sm text-[var(--text-body)] tabular-nums">{item.priceSnapshotDisplay} / eks</p>
                     }
-                    {isStale && (
+                    {isStale && isMerch && <p className="mt-2 text-sm text-red-600">Almamater sudah termasuk layanan SALUT. Hapus dari keranjang untuk melanjutkan.</p>}
+                    {isStale && !isMerch && (
                       <div className="mt-2 flex items-center gap-2 flex-wrap">
                         <p className="text-xs text-red-600 font-medium">Stok habis sejak ditambahkan</p>
                         <button
@@ -229,7 +231,7 @@ export default function CartPage() {
                     <div className="flex items-center gap-2 mt-2">
                       <button
                         onClick={() => handleUpdateQty(item.id, item.quantity - 1)}
-                        disabled={busyItem}
+                        disabled={busyItem || (isMerch && isStale)}
                         aria-label={`Kurangi jumlah ${displayName}`}
                         className="w-8 h-8 rounded-lg border border-[var(--border)] flex items-center justify-center text-[var(--text-body)] hover:bg-[var(--surface-sunken)] hover:text-[var(--foreground)] disabled:opacity-40 transition-[background-color,color] duration-150 active:scale-[0.98]"
                       >
@@ -242,7 +244,7 @@ export default function CartPage() {
                       </span>
                       <button
                         onClick={() => handleUpdateQty(item.id, item.quantity + 1)}
-                        disabled={busyItem}
+                        disabled={busyItem || (isMerch && isStale)}
                         aria-label={`Tambah jumlah ${displayName}`}
                         className="w-8 h-8 rounded-lg border border-[var(--border)] flex items-center justify-center text-[var(--text-body)] hover:bg-[var(--surface-sunken)] hover:text-[var(--foreground)] disabled:opacity-40 transition-[background-color,color] duration-150 active:scale-[0.98]"
                       >
@@ -300,12 +302,12 @@ export default function CartPage() {
               {hasStale && (
                 <p className="text-xs text-red-500 mb-3 text-center">Selesaikan item yang tidak tersedia dulu sebelum checkout.</p>
               )}
-              <button
+              <OrderAction><button
                 onClick={() => setShowTnC(true)}
                 disabled={hasStale}
                 className="block w-full text-center bg-indigo-600 text-white py-3 rounded-xl font-semibold hover:bg-indigo-700 hover:-translate-y-px transition-[background-color,transform,box-shadow] duration-150 shadow-[var(--shadow-btn-primary)] hover:shadow-[var(--shadow-md)] disabled:opacity-50 disabled:cursor-not-allowed disabled:hover:translate-y-0">
                 Lanjut ke Checkout
-              </button>
+              </button></OrderAction>
               <Link href="/modules" className="my-4 block text-center text-sm font-medium underline underline-offset-2">Cari buku di Semua Modul</Link>
             </div>
           </div>

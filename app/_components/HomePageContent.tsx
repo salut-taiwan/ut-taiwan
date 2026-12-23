@@ -1,5 +1,6 @@
 'use client'
 
+import { SignedIn } from '@/components/layout/AccessGate'
 import { motion } from 'framer-motion'
 import dynamic from 'next/dynamic'
 import Image from 'next/image'
@@ -126,7 +127,7 @@ const featurePillars = [
   },
   {
     title: 'Toko UT Taiwan',
-    desc: 'Merchandise resmi: jas almamater, jaket, dan aksesoris',
+    desc: 'Jaket, kaos, dan aksesoris resmi UT',
     href: '/toko',
     iconColor: 'text-amber-600',
     iconBg: 'bg-amber-50',
@@ -158,7 +159,7 @@ const featurePillars = [
 
 const salutBenefits = [
   'Biaya layanan dibebaskan untuk anggota',
-  'Jas almamater & jaket eksklusif',
+  'Almamater sudah termasuk untuk mahasiswa baru',
   'Fasilitas ujian online & offline',
   'Eligibility untuk beasiswa SALUT',
 ]
@@ -529,10 +530,9 @@ export default function HomePageContent({ fees }: { fees: FeesConfig | null }) {
           whileInView={{ opacity: 1, y: 0 }}
           viewport={{ once: true }}
           transition={{ duration: 0.35, ease: 'easeOut', delay: 0.1 }}
-          className="grid grid-cols-3 gap-3 mb-6"
+          className="grid grid-cols-2 gap-3 mb-6"
         >
           {[
-            { src: '/images/foto-almamater.jpeg', label: 'Jas Almamater', href: '/toko?category=jas-almamater' },
             { src: '/images/jaket.jpg',            label: 'Jaket Resmi',   href: '/toko?category=jaket' },
             { src: '/images/aksesoris.webp',       label: 'Aksesoris',     href: '/toko?category=aksesoris' },
           ].map(item => (
@@ -568,15 +568,7 @@ export default function HomePageContent({ fees }: { fees: FeesConfig | null }) {
           ))}
         </motion.div>
         <div className="text-center">
-          <Link
-            href="/toko"
-            className="inline-flex items-center gap-1.5 text-sm font-semibold text-teal-700 hover:text-teal-900 bg-teal-50 border border-teal-200 px-3 py-1.5 rounded-full transition-colors"
-          >
-            <svg className="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2.5}>
-              <path strokeLinecap="round" strokeLinejoin="round" d="M12 2l3 6 6 1-4.5 4.5L18 21l-6-3-6 3 1.5-7.5L3 9l6-1 3-6z" />
-            </svg>
-            Khusus SALUT: jaket gratis untuk semester 1
-          </Link>
+          <p className="text-sm">Pemesanan khusus anggota SALUT aktif dan admin.</p>
         </div>
       </section>
 
@@ -612,7 +604,7 @@ export default function HomePageContent({ fees }: { fees: FeesConfig | null }) {
       </section>
 
       {/* ── Assistant spotlight ── */}
-      <AssistantSpotlight />
+      <SignedIn><AssistantSpotlight /></SignedIn>
 
       {/* ── Info cards ── */}
       <motion.section

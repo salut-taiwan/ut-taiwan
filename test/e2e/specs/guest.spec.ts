@@ -1,14 +1,15 @@
 import { test, expect } from '../fixtures';
 import {
-  emptyCart, modulePriced, moduleUnpriced, moduleOutOfStock, studentProfile, signIn,
+  emptyCart, modulePriced, moduleUnpriced, moduleOutOfStock, studentProfile, memberProfile, signIn,
 } from '../support/apiStubs';
 
 // What someone can do before they have an account, and what the catalogue
 // promises them about price and availability.
 
-test.describe('a visitor without an account', () => {
+test.describe('access to facilities', () => {
   test('old package links lead to the module catalogue', async ({ page, api }) => {
-    await api({ modules: [modulePriced] });
+    await signIn(page);
+    await api({ me: memberProfile, modules: [modulePriced] });
     await page.goto('/packages');
     await expect(page).toHaveURL(/\/modules$/);
     await expect(page.getByRole('heading', { name: 'Semua Modul' })).toBeVisible();
@@ -17,24 +18,26 @@ test.describe('a visitor without an account', () => {
   });
 
   test('can browse the module catalogue', async ({ page, api }) => {
-    await api({ modules: [modulePriced] });
+    await signIn(page);
+    await api({ me: studentProfile, modules: [modulePriced] });
 
     await page.goto('/modules');
 
+    await expect(page.getByRole('link', { name: /Aktifkan SALUT untuk memesan/ })).toBeVisible();
+    await expect(page.getByRole('button', { name: /Tambah ke Keranjang/ })).toHaveCount(0);
     await expect(page.getByText('MKDU4109')).toBeVisible();
     await expect(page.getByText('Rp 50.000')).toHaveCount(0);
     await expect(page.getByText(/Permintaan modul · Billing dari pusat/)).toBeVisible();
   });
 
-  test('is sent to log in when they try to add something to a cart', async ({ page, api }) => {
-    await api({ modules: [modulePriced] });
-    await page.goto('/modules');
-
-    await page.getByRole('button', { name: /tambah ke keranjang/i }).first().click();
-
-    await expect(page).toHaveURL(/\/login\?redirect=/);
-    expect(new URL(page.url()).searchParams.get('redirect')).toBe('/modules/mod-priced');
-  });
+  for (const path of ['/modules', '/modules/mod-priced', '/toko', '/panduan', '/program', '/chat', '/sks-payment', '/checkout']) {
+    test('guests must log in for ' + path, async ({ page, api }) => {
+      await api();
+      await page.goto(path);
+      await expect(page).toHaveURL(/\/login\?redirect=/);
+      expect(new URL(page.url()).searchParams.get('redirect')).toBe(path);
+    });
+  }
 
   test('is asked to log in before reaching the cart', async ({ page, api }) => {
     await api();
@@ -81,7 +84,8 @@ test.describe('the catalogue is honest about price and stock', () => {
   test('a module with no price yet is not offered as free', async ({ page, api }) => {
     // A zero price means nobody has entered one, not that the book costs
     // nothing. Showing "Gratis" here would promise something we cannot honour.
-    await api({ modules: [moduleUnpriced] });
+    await signIn(page);
+    await api({ me: memberProfile, modules: [moduleUnpriced] });
 
     await page.goto('/modules');
 
@@ -91,7 +95,8 @@ test.describe('the catalogue is honest about price and stock', () => {
   });
 
   test('an out-of-stock module can be requested without seeing a price', async ({ page, api }) => {
-    await api({ modules: [moduleOutOfStock] });
+    await signIn(page);
+    await api({ me: memberProfile, modules: [moduleOutOfStock] });
 
     await page.goto('/modules');
 
@@ -101,7 +106,8 @@ test.describe('the catalogue is honest about price and stock', () => {
   });
 
   test('a priced, in-stock module can be bought outright', async ({ page, api }) => {
-    await api({ modules: [modulePriced] });
+    await signIn(page);
+    await api({ me: memberProfile, modules: [modulePriced] });
 
     await page.goto('/modules');
 
@@ -143,7 +149,7 @@ test.describe('signing in', () => {
 
 test('a missing book requires a title and survives a reload through checkout', async ({ page, api }) => {
   await signIn(page);
-  await api({ me: studentProfile });
+  await api({ me: memberProfile });
   await page.goto('/modules');
   await page.getByPlaceholder(/Cari kode atau nama modul/).fill('test9999');
   await page.getByRole('button', { name: /Isi data modul di sini/ }).click();
@@ -167,7 +173,7 @@ test('a different edition can be added alongside three catalogue books', async (
   const items = ['A1001','B1002','C1003'].map(code => ({
     id: code, itemType: 'module', moduleName: 'Buku ' + code[0], tboCode: code, quantity: 1,
   }));
-  await api({ me: studentProfile, cart: { ...emptyCart, items, itemCount: 3 } });
+  await api({ me: memberProfile, cart: { ...emptyCart, items, itemCount: 3 } });
   await page.route('**/api/modules/search**', route => route.fulfill({ json: [modulePriced] }));
   await page.goto('/modules');
   await page.getByPlaceholder(/Cari kode atau nama modul/).fill('D1004');

@@ -2,7 +2,6 @@ import { describe, expect, test, vi, beforeEach } from 'vitest';
 import { render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import ProductDetail from '@/components/toko/ProductDetail';
-import { push } from '@/test/utils/routerMock';
 import type { ProductDTO } from '@/types';
 
 const addMerch = vi.fn();
@@ -17,7 +16,7 @@ vi.mock('@/lib/api', () => ({
     products: { getClaimCta: (...a: unknown[]) => getClaimCta(...a) },
   },
 }));
-vi.mock('@/lib/auth', () => ({ useAuth: () => ({ user: currentUser }) }));
+vi.mock('@/lib/auth', () => ({ useAuth: () => ({ user: currentUser && { ...currentUser, is_salut_active: true } }) }));
 vi.mock('@/lib/cart', () => ({ useCart: () => ({ refreshCart }) }));
 vi.mock('@/components/ui/Toast', () => ({ useToast: () => ({ showToast }) }));
 
@@ -103,13 +102,10 @@ describe('a product with variants', () => {
 });
 
 describe('signed-out shoppers', () => {
-  test('are sent to log in instead of hitting the cart API', async () => {
+  test('cannot order', async () => {
     currentUser = null;
     render(<ProductDetail product={product()} />);
-
-    await userEvent.click(screen.getByRole('button', { name: /tambah ke keranjang/i }));
-
-    expect(push).toHaveBeenCalledWith('/login');
+    expect(screen.queryByRole('button', { name: /tambah ke keranjang/i })).toBeNull();
     expect(addMerch).not.toHaveBeenCalled();
   });
 });

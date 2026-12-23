@@ -8,7 +8,7 @@ const addItem = vi.fn(async () => ({ itemCount: 1 }));
 const showToast = vi.fn();
 
 vi.mock('@/lib/api', () => ({ api: { cart: { addItem: (...args: unknown[]) => addItem(...(args as [])) } } }));
-vi.mock('@/lib/auth', () => ({ useAuth: () => ({ user: { id: 'u-1' } }) }));
+vi.mock('@/lib/auth', () => ({ useAuth: () => ({ user: { id: 'u-1', is_salut_active: true } }) }));
 vi.mock('@/lib/cart', () => ({ useCart: () => ({ syncCartCount: vi.fn() }) }));
 vi.mock('@/components/ui/Toast', () => ({ useToast: () => ({ showToast }) }));
 vi.mock('next/image', () => ({ default: (props: Record<string, unknown>) => <img alt={String(props.alt)} /> }));

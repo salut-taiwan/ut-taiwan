@@ -3,12 +3,13 @@ import userEvent from '@testing-library/user-event';
 import { HttpResponse, http } from 'msw';
 import ModuleDetailPage from './page';
 import { server } from '@/test/setup/msw';
-import { url } from '@/test/msw/handlers';
+import { signedInAs, url } from '@/test/msw/handlers';
 import { setParams } from '@/test/utils/routerMock';
 import { renderPage, screen, waitFor } from '@/test/utils/renderWithProviders';
 import * as fx from '@/test/fixtures';
 
 async function show(module: unknown = fx.moduleSummary(), { as }: { as?: 'student' } = { as: 'student' }) {
+  server.use(signedInAs(fx.profile({ is_salut_active: true })));
   setParams({ moduleId: 'm-1' });
   server.use(
     http.get(url('/modules/:id'), () =>

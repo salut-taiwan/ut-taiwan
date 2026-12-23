@@ -3,7 +3,7 @@ import userEvent from '@testing-library/user-event';
 import { HttpResponse, http } from 'msw';
 import CartPage from './page';
 import { server } from '@/test/setup/msw';
-import { url } from '@/test/msw/handlers';
+import { signedInAs, url } from '@/test/msw/handlers';
 import { push } from '@/test/utils/routerMock';
 import { renderPage, screen, waitFor } from '@/test/utils/renderWithProviders';
 import * as fx from '@/test/fixtures';
@@ -14,6 +14,7 @@ function withCart(value: CartDTO) {
 }
 
 async function show(value: CartDTO = fx.cart()) {
+  server.use(signedInAs(fx.profile({ is_salut_active: true })));
   withCart(value);
   renderPage(<CartPage />, { as: 'student' });
   await screen.findByRole('heading', { name: 'Keranjang Belanja' });
