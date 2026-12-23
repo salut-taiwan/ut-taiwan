@@ -1,19 +1,11 @@
+'use client';
+import { api } from '@/lib/api';
+import { useEffect, useState } from 'react';
 import Link from 'next/link';
-import { PANDUAN_CATEGORIES, type PanduanCategory, type PanduanGuide } from '@/lib/panduan';
-import type { Metadata } from 'next';
-
-export const metadata: Metadata = {
-  title: 'Panduan UT Taiwan | Sentra Layanan Universitas Terbuka Taiwan',
-  description: 'Panduan resmi Universitas Terbuka untuk mahasiswa di Taiwan: login eCampus, registrasi mata kuliah, pembayaran SPP, dan ujian online.',
-};
-
+import { PANDUAN_CATEGORIES, type PanduanCategory } from '@/lib/panduan';
 async function getPanduanCategories(): Promise<PanduanCategory[]> {
   try {
-    const res = await fetch(`${process.env.NEXT_PUBLIC_API_URL}/panduan`, {
-      next: { revalidate: 86400 },
-    });
-    if (!res.ok) return PANDUAN_CATEGORIES.map(cat => ({ ...cat, guides: [] }));
-    const data: { id: string; guides: PanduanGuide[] }[] = await res.json();
+    const data = await api.panduan();
     return PANDUAN_CATEGORIES.map(cat => ({
       ...cat,
       guides: data.find(d => d.id === cat.id)?.guides ?? [],
@@ -31,8 +23,10 @@ function PdfIcon({ className }: { className?: string }) {
   );
 }
 
-export default async function PanduanPage() {
-  const categories = await getPanduanCategories();
+export default function PanduanPage() {
+  const [categories, setCategories] = useState<PanduanCategory[] | null>(null);
+  useEffect(() => { void getPanduanCategories().then(setCategories); }, []);
+  if (!categories) return <p role="status">Memuat panduan…</p>;
   const hasGuides = categories.some(c => c.guides.length > 0);
 
   return (

@@ -3,7 +3,7 @@ import userEvent from '@testing-library/user-event';
 import { HttpResponse, http } from 'msw';
 import ModulesPage from './page';
 import { server } from '@/test/setup/msw';
-import { url } from '@/test/msw/handlers';
+import { signedInAs, url } from '@/test/msw/handlers';
 import { renderPage, screen, waitFor } from '@/test/utils/renderWithProviders';
 import * as fx from '@/test/fixtures';
 
@@ -157,6 +157,7 @@ describe('paging through the catalogue', () => {
 describe('manual book requests', () => {
   test('a signed-in student can complete a missing book and review it in the cart', async () => {
     server.use(http.get(url('/modules/search'), () => HttpResponse.json([])));
+  server.use(signedInAs(fx.profile({ is_salut_active: true })));
     renderPage(<ModulesPage />, { as: 'student' });
     await userEvent.type(searchBox(), 'd1004');
     const open = () => screen.findByRole('button', { name: /Isi data modul di sini/ }, { timeout: 4000 });
@@ -176,11 +177,11 @@ describe('manual book requests', () => {
     expect(screen.getByText(/D1004 sudah masuk/)).toBeVisible();
   });
 
-  test('visitors can return to their search after login', async () => {
+  test('a nonmember sees activation instead of manual ordering', async () => {
     server.use(http.get(url('/modules/search'), () => HttpResponse.json([])));
-    await show();
+    renderPage(<ModulesPage />, { as: 'student' });
     await userEvent.type(searchBox(), 'abc123');
-    await userEvent.click(await screen.findByRole('button', { name: /Isi data modul di sini/ }, { timeout: 4000 }));
-    expect(screen.getByRole('link', { name: /Masuk untuk mengisi/ })).toHaveAttribute('href', '/login?redirect=%2Fmodules%3Fcari%3Dabc123');
+    await screen.findByRole('heading', { name: 'Modul tidak ditemukan' }, { timeout: 4000 });
+    expect(screen.getByRole('link', { name: /Aktifkan SALUT/ })).toHaveAttribute('href', '/salut');
   });
 });

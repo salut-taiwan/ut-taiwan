@@ -1,5 +1,6 @@
 'use client';
 
+import { OrderAction } from '@/components/layout/AccessGate';
 import { useEffect, useState, useRef } from 'react';
 import Link from 'next/link';
 import { useAuth } from '@/lib/auth';
@@ -130,14 +131,14 @@ export default function ModulesPage() {
               <p className="text-sm text-[var(--text-muted)]">
                 {searchQuery ? 'Coba kata kunci lain atau cari berdasarkan kode modul' : 'Coba lagi nanti'}
               </p>
-              {searchResults !== null && <ManualRequest key={searchQuery} query={searchQuery.trim()} />}
+              {searchResults !== null && <OrderAction><ManualRequest key={searchQuery} query={searchQuery.trim()} /></OrderAction>}
             </div>
           )}
 
           {!searching && searchResults !== null && searchResults.length > 0 && (
             <div className="mx-auto my-8 max-w-md text-center">
               <p className="mb-3 text-sm text-[var(--text-body)]">Kode atau edisinya berbeda? Masukkan data buku yang kamu butuhkan.</p>
-              <ManualRequest key={searchQuery} query={searchQuery.trim()} />
+              <OrderAction><ManualRequest key={searchQuery} query={searchQuery.trim()} /></OrderAction>
             </div>
           )}
 

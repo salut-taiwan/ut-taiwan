@@ -1,5 +1,6 @@
 'use client';
 
+import { OrderAction } from '@/components/layout/AccessGate';
 import Image from 'next/image';
 import Link from 'next/link';
 import { ModuleSummaryDTO } from '@/types';
@@ -73,7 +74,7 @@ export default function ModuleCard({ module, onAddedToCart }: ModuleCardProps) {
         </Link>
         <div className="mt-auto">
           <p className="mb-3 text-sm">Permintaan modul · Billing dari pusat</p>
-          <button
+          <OrderAction><button
             onClick={handleAdd}
             disabled={adding}
             className={`w-full text-sm py-2.5 rounded-xl font-semibold transition-[background-color,transform,box-shadow] duration-150 active:scale-[0.98] disabled:opacity-50 flex items-center justify-center gap-1.5
@@ -97,7 +98,7 @@ export default function ModuleCard({ module, onAddedToCart }: ModuleCardProps) {
             ) : (
               'Tambah ke Keranjang'
             )}
-          </button>
+          </button></OrderAction>
         </div>
       </div>
     </div>

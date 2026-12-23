@@ -1,5 +1,6 @@
 'use client';
 
+import { OrderAction } from '@/components/layout/AccessGate';
 import { useEffect, useState } from 'react';
 import { useParams } from 'next/navigation';
 import Image from 'next/image';
@@ -132,7 +133,7 @@ export default function ModuleDetailPage() {
               <p className="text-sm">Nominal pembayaran mengikuti billing resmi yang dikirim admin melalui chat pribadi.</p>
             </div>
 
-            <button
+            <OrderAction><button
               onClick={handleAddToCart}
               disabled={adding}
               className={`inline-flex items-center justify-center gap-1.5 w-full sm:w-auto px-8 py-3 rounded-xl font-semibold transition-[background-color,transform,box-shadow] duration-150 disabled:opacity-50 active:scale-[0.98]
@@ -151,7 +152,7 @@ export default function ModuleDetailPage() {
                   Ditambahkan ke Keranjang!
                 </>
               ) : 'Tambah ke Keranjang'}
-            </button>
+            </button></OrderAction>
 
             {module.tbo_url && (
               <a href={module.tbo_url} target="_blank" rel="noopener noreferrer"

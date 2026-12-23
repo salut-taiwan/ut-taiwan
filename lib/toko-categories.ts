@@ -5,7 +5,6 @@ export interface TokoCategory {
 
 export const TOKO_CATEGORIES: TokoCategory[] = [
   { key: '', label: 'Semua' },
-  { key: 'jas-almamater', label: 'Jas Almamater' },
   { key: 'jaket', label: 'Jaket' },
   { key: 'jersey', label: 'Jersey' },
   { key: 'training-set', label: 'Training Set' },

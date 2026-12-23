@@ -415,6 +415,7 @@ export const api = {
     }) => apiFetch<SksPaymentDTO>('/sks-payment', { method: 'POST', body: JSON.stringify(body) }),
     listMine: () => apiFetch<SksPaymentDTO[]>('/sks-payment/mine'),
   },
+  panduan: () => apiFetch<{ id: string; guides: import('./panduan').PanduanGuide[] }[]>('/panduan'),
   products: {
     list: (
       params?: { category?: string; limit?: string; offset?: string },

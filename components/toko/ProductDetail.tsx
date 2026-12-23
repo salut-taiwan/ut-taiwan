@@ -1,5 +1,6 @@
 'use client';
 
+import { OrderAction } from '@/components/layout/AccessGate';
 import { useEffect, useState } from 'react';
 import Image from 'next/image';
 import Link from 'next/link';
@@ -174,7 +175,7 @@ export default function ProductDetail({ product }: { product: ProductDTO }) {
           ))}
 
           {/* CTA */}
-          {isClaimGated ? (
+          <OrderAction>{isClaimGated ? (
             <ClaimCtaButton
               cta={claimCta}
               loading={claimCtaLoading}
@@ -205,7 +206,7 @@ export default function ProductDetail({ product }: { product: ProductDTO }) {
                 </>
               )}
             </button>
-          )}
+          )}</OrderAction>
 
           {/* Description */}
           {product.description && (

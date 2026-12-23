@@ -3,7 +3,7 @@ import userEvent from '@testing-library/user-event';
 import { HttpResponse, http } from 'msw';
 import CartPage from './page';
 import { server } from '@/test/setup/msw';
-import { url } from '@/test/msw/handlers';
+import { signedInAs, url } from '@/test/msw/handlers';
 import { push } from '@/test/utils/routerMock';
 import { renderPage, screen, waitFor } from '@/test/utils/renderWithProviders';
 import * as fx from '@/test/fixtures';
@@ -14,6 +14,7 @@ function withCart(value: CartDTO) {
 }
 
 async function show(value: CartDTO = fx.cart()) {
+  server.use(signedInAs(fx.profile({ is_salut_active: true })));
   withCart(value);
   renderPage(<CartPage />, { as: 'student' });
   await screen.findByRole('heading', { name: 'Keranjang Belanja' });
@@ -41,6 +42,17 @@ describe('what is in the cart', () => {
     expect(screen.getByText('MKDU4109')).toBeInTheDocument();
     expect(screen.getByText('Bahasa Inggris I')).toBeInTheDocument();
     expect(screen.queryByText(/NT\$1,700 \/ eks/)).not.toBeInTheDocument();
+  });
+
+  test('retired merchandise can be removed but cannot be requested or checked out', async () => {
+    await show(fx.cart({
+      hasStaleItems: true,
+      items: [fx.cartItem({ itemType: 'merch', productNameSnapshot: 'Almamater UT', isStale: true })],
+    }));
+    expect(screen.getByText(/Almamater sudah termasuk/)).toBeVisible();
+    expect(screen.queryByText('Ubah ke Permintaan')).toBeNull();
+    expect(screen.getByRole('button', { name: /Hapus Almamater UT/ })).toBeEnabled();
+    expect(checkout()).toBeDisabled();
   });
 
   test('merchandise shows its product name and variant instead of a module code', async () => {

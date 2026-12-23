@@ -66,6 +66,10 @@ export default function CheckoutPage() {
 
     Promise.all([api.cart.get(), api.auth.getMe()]).then(([cartData, profileData]) => {
       setNim(profileData.nim?.trim() || '');
+      if (cartData.items.some(item => item.itemType === 'merch' && item.isStale)) {
+        router.replace('/cart');
+        return;
+      }
       setCart(cartData);
       const addr: ProfileAddress = {
         name: profileData.name || '',
