@@ -141,8 +141,8 @@ const featurePillars = [
     ),
   },
   {
-    title: 'Keanggotaan SALUT',
-    desc: 'Bebas biaya layanan & benefit eksklusif',
+    title: 'Layanan Mahasiswa',
+    desc: 'Kemudahan layanan akademik dan administrasi',
     href: '/salut',
     iconColor: 'text-teal-600',
     iconBg: 'bg-teal-50',
