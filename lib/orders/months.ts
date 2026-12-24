@@ -15,3 +15,15 @@ export function groupOrderMonths(orders: OrderDTO[]) {
   }
   return [...groups.values()].sort((a, b) => b.key.localeCompare(a.key));
 }
+
+export function orderRange(orders: OrderDTO[], from: string, to: string) {
+  const [start, end] = [from || to, to || from].sort();
+  const period = !start ? 'semua-bulan' : start === end ? start : start + '_sd_' + end;
+  const rows = !start ? orders : orders.filter(order => {
+    const date = new Date(order.created_at);
+    if (!Number.isFinite(date.getTime())) return false;
+    const month = monthKey.format(date);
+    return month >= start && month <= end;
+  });
+  return { rows, period, start, end };
+}

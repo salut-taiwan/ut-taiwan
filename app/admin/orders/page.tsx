@@ -1,6 +1,6 @@
 'use client';
 
-import { groupOrderMonths } from '@/lib/orders/months';
+import { groupOrderMonths, orderRange } from '@/lib/orders/months';
 import React, { useEffect, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { useAuth } from '@/lib/auth';
@@ -57,7 +57,9 @@ export default function AdminOrdersPage() {
   const { user, isLoading } = useAuth();
   const router = useRouter();
   const { showToast } = useToast();
-  const [exporting, setExporting] = useState<string | null>(null);
+  const [exporting, setExporting] = useState(false);
+  const [from, setFrom] = useState('');
+  const [to, setTo] = useState('');
   const [orders, setOrders] = useState<OrderDTO[]>([]);
   const [loading, setLoading] = useState(true);
   const [confirming, setConfirming] = useState<string | null>(null);
@@ -160,19 +162,24 @@ export default function AdminOrdersPage() {
     }
   }
 
-  async function exportMonth(month: string) {
+  async function exportRange() {
     if (exporting) return;
-    setExporting(month);
+    setExporting(true);
     try {
       const { downloadModuleWorkbook } = await import('@/lib/orders/moduleExport');
       const fresh = await api.admin.listOrders();
       setOrders(fresh);
-      const rows = groupOrderMonths(fresh).find(group => group.key === month)?.orders ?? [];
-      if (!downloadModuleWorkbook(rows, month)) showToast('Tidak ada modul pada bulan ini.', 'error');
+      const { rows, period } = orderRange(filterOrdersByKind(fresh, kindTab), from, to);
+      const shown = new Set(visibleOrders.map(order => order.id));
+      if (rows.some(order => !shown.has(order.id))) {
+        showToast('Ada pesanan baru. Periksa daftar terbaru lalu ekspor kembali.', 'error');
+        return;
+      }
+      if (!downloadModuleWorkbook(rows, period)) showToast('Tidak ada modul pada periode ini.', 'error');
     } catch (err) {
       showToast((err as Error).message, 'error');
     } finally {
-      setExporting(null);
+      setExporting(false);
     }
   }
 
@@ -224,7 +231,11 @@ export default function AdminOrdersPage() {
   if (isLoading || loading) return <div className="text-center py-16 text-[var(--text-muted)]">Memuat...</div>;
   if (!user || user.role !== 'admin') return null;
 
-  const visibleOrders = filterOrdersByKind(orders, kindTab);
+  const months = groupOrderMonths(orders).filter(month => month.key !== 'tanpa-tanggal');
+  const { rows: visibleOrders, start, end } = orderRange(filterOrdersByKind(orders, kindTab), from, to);
+  const title = (key: string) => months.find(m => m.key === key)?.title ?? key;
+  const caption = !start ? 'Semua bulan' : start === end ? title(start) : title(start) + ' – ' + title(end);
+  const selectClass = 'block mt-1 w-full rounded-lg border border-[var(--border)] bg-[var(--surface)] px-3 py-2 text-sm';
 
   return (
     <div>
@@ -234,7 +245,7 @@ export default function AdminOrdersPage() {
           <h1 className="text-2xl font-bold text-[var(--foreground)] mt-1">Pesanan & Pembayaran</h1>
         </div>
         <button
-          onClick={fetchOrders}
+          disabled={exporting} onClick={fetchOrders}
           className="text-sm text-indigo-600 hover:text-indigo-800 transition-colors px-3 py-2 rounded-lg hover:bg-indigo-50"
         >
           Refresh
@@ -250,7 +261,7 @@ export default function AdminOrdersPage() {
           <button
             key={t}
             role="tab"
-            aria-selected={kindTab === t}
+            disabled={exporting} aria-selected={kindTab === t}
             onClick={() => setKindTab(t)}
             className={`px-3 py-1.5 rounded-md text-xs font-semibold transition-colors ${
               kindTab === t
@@ -263,23 +274,41 @@ export default function AdminOrdersPage() {
         ))}
       </div>
 
+      <div className="mb-4 flex flex-wrap items-end gap-3">
+        {(['Dari bulan', 'Sampai bulan'] as const).map((label, index) => (
+          <label key={label} className="min-w-36 flex-1 text-sm font-medium sm:flex-none">
+            {label}
+            <select aria-label={label} className={selectClass} disabled={exporting} value={index ? to : from}
+              onChange={event => {
+                const key = event.target.value;
+                if (index) setTo(key);
+                else setFrom(key);
+              }}>
+              <option value="">{(index ? from : to) ? 'Bulan yang sama' : 'Semua bulan'}</option>
+              {months.map(m => <option key={m.key} value={m.key}>{m.title}</option>)}
+            </select>
+          </label>
+        ))}
+        <button type="button" disabled={exporting || (!from && !to)}
+          onClick={() => { setFrom(''); setTo(''); }}
+          className="px-2 py-2 text-sm text-indigo-600 disabled:opacity-50">Reset</button>
+        {kindTab !== 'merch' && <button type="button" disabled={exporting || !visibleOrders.length}
+          onClick={exportRange} className="rounded-lg bg-indigo-700 px-4 py-2 text-sm font-semibold text-white disabled:opacity-50 sm:ml-auto">
+          {exporting ? 'Mengambil data terbaru…' : 'Ekspor Excel · Modul & NIM'}
+        </button>}
+      </div>
+      <h2 aria-live="polite" className="mb-2 font-semibold">{caption} · {visibleOrders.length} pesanan</h2>
       {kindTab !== 'merch' && visibleOrders.length > 0 && (
         <p className="mb-4 text-sm text-[var(--text-muted)]">
-          Excel memuat NIM dan status di Rincian mahasiswa. Rekap pusat hanya menghitung modul yang menunggu konfirmasi.
+          Excel hanya memuat modul dari pesanan yang tampil. WA, NIM, dan status ada di Rincian mahasiswa. Rekap pusat hanya menghitung modul yang menunggu konfirmasi.
           Lihat pesanan batal, gagal, ditolak, atau yang telah diproses di lembar Tidak dihitung.
         </p>
       )}
       {visibleOrders.length === 0 ? (
         <div className="text-center py-16 text-[var(--text-muted)]">
-          {orders.length === 0 ? 'Belum ada pesanan' : 'Tidak ada pesanan pada kategori ini'}
+          {orders.length === 0 ? 'Belum ada pesanan' : 'Tidak ada pesanan untuk filter ini'}
         </div>
       ) : (
-        groupOrderMonths(visibleOrders).map(month => <section key={month.key} className="mb-6">
-          <header className="mb-2 flex flex-wrap items-center justify-between gap-3">
-            <h2 className="font-semibold">{month.title} · {month.orders.length} pesanan</h2>
-            {kindTab !== 'merch' && <button type="button" disabled={exporting !== null} onClick={() => exportMonth(month.key)}
-              className="rounded-lg border px-3 py-2 text-sm">{exporting === month.key ? 'Mengambil data terbaru…' : 'Ekspor Excel · Modul & NIM'}</button>}
-          </header>
         <div className="bg-[var(--surface)] rounded-xl border border-[var(--border)] shadow-sm overflow-x-auto">
           <table className="w-full text-sm">
             <thead className="bg-[var(--surface-sunken)] text-[var(--text-muted)] text-xs uppercase tracking-wide">
@@ -294,7 +323,7 @@ export default function AdminOrdersPage() {
               </tr>
             </thead>
             <tbody className="divide-y divide-[var(--border-subtle)]">
-              {month.orders.map(order => {
+              {visibleOrders.map(order => {
                 const hasModules = order.order_kind !== 'merch';
                 const bookCount = (order.order_items ?? [])
                   .filter(item => item.item_type !== 'merch' && item.request_status !== 'rejected')
@@ -638,7 +667,6 @@ export default function AdminOrdersPage() {
             </tbody>
           </table>
         </div>
-        </section>)
       )}
     </div>
   );
