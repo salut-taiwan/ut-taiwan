@@ -131,6 +131,20 @@ test.describe('signing in', () => {
     await expect(page).toHaveURL(/\/login/);
   });
 
+  test('guests can access registration and login directly on mobile', async ({ page, api }) => {
+    await page.setViewportSize({ width: 375, height: 812 });
+    await api();
+    await page.goto('/');
+    const actions = page.getByRole('group', { name: 'Akses akun' });
+    for (const [name, href] of [['Daftar Akun', '/register'], ['Login', '/login']]) {
+      const link = actions.getByRole('link', { name, exact: true });
+      await expect(link).toBeInViewport();
+      await expect(link).toHaveAttribute('href', href);
+    }
+    await actions.getByRole('link', { name: 'Login' }).click();
+    await expect(page).toHaveURL(/\/login$/);
+  });
+
   test('a signed-in student is greeted by name', async ({ page, api }) => {
     await signIn(page);
     await api({ me: studentProfile });
@@ -138,6 +152,7 @@ test.describe('signing in', () => {
     await page.goto('/');
 
     await expect(page.getByText('BS')).toBeVisible();
+    await expect(page.getByRole('group', { name: 'Akses akun' })).toHaveCount(0);
   });
 });
 

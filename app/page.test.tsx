@@ -1,5 +1,5 @@
 import { describe, expect, test } from 'vitest';
-import { render, screen } from '@testing-library/react';
+import { renderPage as render, screen } from '@/test/utils/renderWithProviders';
 import { HttpResponse, http } from 'msw';
 import Home from './page';
 import { server } from '@/test/setup/msw';
