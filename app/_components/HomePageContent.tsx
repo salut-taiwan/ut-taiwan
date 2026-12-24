@@ -6,6 +6,7 @@ import Image from 'next/image'
 import Link from 'next/link'
 import type { FeesConfig } from '@/lib/api'
 import { TOKO_CATEGORIES } from '@/lib/toko-categories'
+import { useAuth } from '@/lib/auth'
 import { cn } from '@/lib/utils'
 
 // Below-the-fold marketing band. Split into its own chunk so it does not weigh
@@ -222,6 +223,23 @@ const stats = [
 
 // ─── Component ─────────────────────────────────────────────────────────────
 
+function GuestActions() {
+  const { user, isLoading } = useAuth()
+  if (isLoading || user) return null
+
+  const button = 'inline-flex min-h-12 items-center justify-center rounded-xl px-3 py-3 text-base font-bold transition-colors focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-white'
+  return (
+    <div role="group" aria-label="Akses akun" className="mx-auto mb-4 grid max-w-sm grid-cols-2 gap-3">
+      <Link href="/register" className={button + ' bg-amber-400 text-slate-900 hover:bg-amber-300'}>
+        Daftar Akun
+      </Link>
+      <Link href="/login" className={button + ' bg-white text-indigo-700 hover:bg-indigo-50'}>
+        Login
+      </Link>
+    </div>
+  )
+}
+
 export default function HomePageContent({ fees }: { fees: FeesConfig | null }) {
   const nextRenewalDisplay = fees?.salutMembership?.renewalPolicy?.next_renewal_date_display ?? null
 
@@ -249,7 +267,7 @@ export default function HomePageContent({ fees }: { fees: FeesConfig | null }) {
 
       {/* ── Hero ── */}
       <section
-        className="relative mb-0 overflow-hidden text-white px-4 sm:px-6 lg:px-8 py-24"
+        className="relative mb-0 overflow-hidden text-white px-4 sm:px-6 lg:px-8 pt-12 pb-16 sm:py-24"
         style={{ background: '#04204A' }}
       >
         {/* Campus photo base layer */}
@@ -291,17 +309,20 @@ export default function HomePageContent({ fees }: { fees: FeesConfig | null }) {
 
           <motion.h1
             variants={heroItem}
-            className="text-5xl sm:text-6xl font-extrabold tracking-tight leading-[1.1] text-white mb-5"
+            className="text-4xl sm:text-6xl font-extrabold tracking-tight leading-[1.1] text-white mb-5"
           >
             Kuliah UT di Taiwan,{' '}
             <br className="hidden sm:block" />
             beres dari satu tempat.
           </motion.h1>
 
-          <motion.p variants={heroItem} className="text-lg text-indigo-100/90 max-w-2xl mx-auto mb-10">
+          <motion.p variants={heroItem} className="text-lg text-indigo-100/90 max-w-2xl mx-auto mb-6 sm:mb-10">
             Lihat mata kuliah per semester, pesan modul, dan akses layanan SALUT.
           </motion.p>
 
+          <motion.div variants={heroItem}>
+            <GuestActions />
+          </motion.div>
           <motion.div variants={heroItem} className="flex flex-col sm:flex-row gap-4 justify-center">
             <Link
               href="/program"
