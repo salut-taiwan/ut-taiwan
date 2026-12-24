@@ -145,10 +145,29 @@ test.describe('resolving a request item', () => {
     expect(dialogs.messages[0]).toContain('UT-2026-10001');
   });
 
+  test('a combined export follows the range on screen and reset restores all months', async ({ page, api }) => {
+    await openAdmin(page, api, ['10', '11', '12'].map(month => order({
+      id: month, order_number: 'ORDER-' + month, users: { name: 'Student ' + month },
+      created_at: '2026-' + month + '-15T00:00:00Z',
+    })));
+    await page.getByRole('combobox', { name: 'Dari bulan' }).selectOption('2026-12');
+    await page.getByRole('combobox', { name: 'Sampai bulan' }).selectOption('2026-11');
+    await expect(page.getByText('ORDER-10')).toHaveCount(0);
+    await expect(page.getByText('ORDER-11')).toBeVisible();
+    await expect(page.getByText('ORDER-12')).toBeVisible();
+    const file = page.waitForEvent('download');
+    await page.getByRole('button', { name: /Ekspor Excel/ }).click();
+    expect((await file).suggestedFilename()).toBe('Permintaan-Modul-2026-11_sd_2026-12.xlsx');
+    await page.getByRole('button', { name: 'Reset' }).click();
+    await expect(page.getByText('ORDER-10')).toBeVisible();
+  });
+
   test('the Excel export is scoped to the selected month', async ({ page, api }) => {
     await openAdmin(page, api, [order({ users: { name: 'Budi' } }),
       order({ id: 'o-2', order_number: 'UT-2026-10002', created_at: '2026-04-02T05:00:00Z', users: { name: 'Ani' } })]);
-    const april = page.locator('section').filter({ has: page.getByRole('heading', { name: /April 2026/ }) }).last();
+    await page.getByRole('combobox', { name: 'Dari bulan' }).selectOption('2026-04');
+    const april = page;
+    await expect(page.getByText('UT-2026-10001')).toHaveCount(0);
     await expect(april.getByText('UT-2026-10002')).toBeVisible();
     await page.route('**/api/orders/admin/all', route => route.fulfill({ json: [
       order({ id: 'o-2', order_number: 'UT-2026-10002', created_at: '2026-04-02T05:00:00Z',

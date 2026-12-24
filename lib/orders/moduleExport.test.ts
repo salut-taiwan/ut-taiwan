@@ -1,7 +1,7 @@
 import { describe, expect, test, vi } from 'vitest';
 import { strFromU8, unzipSync } from 'fflate';
 import { order, orderItem, payment } from '@/test/fixtures';
-import { groupOrderMonths } from './months';
+import { groupOrderMonths, orderRange } from './months';
 import { downloadModuleWorkbook, moduleWorkbook } from './moduleExport';
 
 describe('monthly requests', () => {
@@ -128,4 +128,26 @@ test('contact groups skip rejected lines and keep adjacent orders separate', () 
   expect(xml).toContain('count="6"');
   expect(strFromU8(files['xl/_rels/workbook.xml.rels'])).toContain('Target="styles.xml"');
   expect(strFromU8(files['xl/styles.xml'])).toContain('bottom style="medium"');
+});
+
+test('the selected months alone feed all three sheets, even with reversed endpoints', () => {
+  const orders = ['2026-10','2026-11','2026-12','2027-01'].map((month, i) => order({
+    id: month, created_at: month + '-15T00:00:00Z', users: { name: month },
+    status: 'pending', order_items: [orderItem({ quantity: i + 1 })],
+  }));
+  const cancelled = orders.map(o => ({ ...o, status: 'cancelled' as const }));
+  const { rows, period } = orderRange([...orders, ...cancelled], '2026-12', '2026-11');
+  expect(period).toBe('2026-11_sd_2026-12');
+  const files = unzipSync(moduleWorkbook(rows)!);
+  for (const n of [1, 3]) {
+    const xml = strFromU8(files['xl/worksheets/sheet' + n + '.xml']);
+    expect(xml).toContain('2026-11');
+    expect(xml).toContain('2026-12');
+    expect(xml).not.toMatch(/2026-10|2027-01/);
+  }
+  expect(strFromU8(files['xl/worksheets/sheet2.xml'])).toContain('<v>5</v>');
+  expect(orderRange(orders, '', '').rows).toEqual(orders);
+  expect(orderRange(orders, '', '2026-12').rows).toEqual([orders[2]]);
+  expect(orderRange(orders, '2026-12', '2027-01').rows).toEqual(orders.slice(2));
+  expect(orderRange([order({ created_at: '2026-11-30T16:00:00Z' })], '2026-12', '').rows).toHaveLength(1);
 });
