@@ -31,6 +31,13 @@ describe('the landing page', () => {
     expect(screen.getByRole('heading', { name: 'Layanan kami' })).toBeInTheDocument();
   });
 
+  test('the student services card links to SALUT', () => {
+    show();
+    const title = screen.getByText('Layanan Mahasiswa');
+    expect(title.closest('a')).toHaveAttribute('href', '/salut');
+    expect(title.closest('a')).toHaveTextContent('Kemudahan layanan akademik dan administrasi');
+  });
+
   test('every faculty is offered as a way in', async () => {
     show();
 
