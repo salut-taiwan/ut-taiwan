@@ -44,6 +44,8 @@ describe('monthly requests', () => {
     const rows = strFromU8(files['xl/worksheets/sheet1.xml']);
     expect(rows).toContain('=Nama &amp; Tes');
     expect(rows).toContain('Belum diisi');
+    expect(rows).not.toContain(pending.shipping_phone);
+    expect(rows).not.toContain('<mergeCells');
     expect(rows).not.toMatch(/Botol|SKIP|<f>/);
     expect(rows.match(/<row /g)).toHaveLength(3);
     expect(strFromU8(files['xl/worksheets/sheet2.xml'])).toContain('<v>5</v>');
@@ -55,7 +57,7 @@ describe('monthly requests', () => {
 test('one order with three catalogued books and one typed book includes all four in both worksheets', () => {
   const codes = ['A1001', 'B1002', 'C1003', 'D1004'];
   const workbook = moduleWorkbook([order({
-    order_number: 'UT-ABCD', status: 'pending', users: { name: 'Mahasiswa Uji', nim: '001234567' },
+    order_number: 'UT-ABCD', status: 'pending', users: { name: 'Mahasiswa Uji', nim: '001234567', phone: ' +886900000000 ' },
     order_items: codes.map((code, i) => orderItem({
       id: code, module_code: code, module_name: 'Buku ' + 'ABCD'[i], quantity: 1, item_type: 'module',
     })),
@@ -67,12 +69,17 @@ test('one order with three catalogued books and one typed book includes all four
     for (const code of codes) expect(xml).toContain(code);
     expect(xml).toContain('Buku D');
     if (sheet === 1) {
-      expect(xml.match(/UT-ABCD/g)).toHaveLength(4);
+      expect(xml).toContain('>Nomor WA<');
+      expect(xml.match(/>\+886900000000</g)).toHaveLength(1);
+      expect(xml.match(/>Mahasiswa Uji</g)).toHaveLength(1);
+      for (const col of ['A', 'B', 'C']) expect(xml).toContain(`<mergeCell ref="${col}2:${col}5"/>`);
+      expect(xml).toContain('>Menunggu billing<');
+      expect(xml).not.toContain('UT-ABCD');
       expect(xml).toContain('>NIM<');
-      expect(xml.match(/>001234567</g)).toHaveLength(4);
+      expect(xml.match(/>001234567</g)).toHaveLength(1);
       expect(xml).toContain('r="C2" t="inlineStr"');
     } else {
-      expect(xml).not.toMatch(/001234567|NIM/);
+      expect(xml).not.toMatch(/001234567|NIM|886900000000|Nomor WA/);
     }
   }
 });
@@ -106,4 +113,19 @@ test('a cancelled-only month has history and no central quantities', () => {
   const files = unzipSync(moduleWorkbook([order({ status: 'cancelled', users: null })])!);
   expect(strFromU8(files['xl/worksheets/sheet2.xml'])).not.toContain('<v>');
   expect(strFromU8(files['xl/worksheets/sheet3.xml'])).toContain('Dibatalkan');
+});
+
+test('contact groups skip rejected lines and keep adjacent orders separate', () => {
+  const rows = [2, 1, 3].map((count, i) => order({
+    order_number: 'UT-' + i, status: 'pending', users: { name: 'Ana', phone: '08123456789' },
+    order_items: [orderItem({ request_status: 'rejected' }), ...Array.from({ length: count }, () => orderItem())],
+  }));
+  const files = unzipSync(moduleWorkbook(rows)!);
+  const xml = strFromU8(files['xl/worksheets/sheet1.xml']);
+  expect(xml.match(/>08123456789</g)).toHaveLength(3);
+  expect(xml).toContain('ref="A2:A3"');
+  expect(xml).toContain('ref="A5:A7"');
+  expect(xml).toContain('count="6"');
+  expect(strFromU8(files['xl/_rels/workbook.xml.rels'])).toContain('Target="styles.xml"');
+  expect(strFromU8(files['xl/styles.xml'])).toContain('bottom style="medium"');
 });
