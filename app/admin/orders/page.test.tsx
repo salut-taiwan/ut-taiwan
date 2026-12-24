@@ -104,10 +104,11 @@ describe('monthly module queue', () => {
     expect(screen.queryByRole('button', { name: 'Tolak pesanan' })).not.toBeInTheDocument();
   });
 
-  test('an export with no open requests explains why there is no file', async () => {
-    await show([fx.order({ status: 'cancelled' })]);
+  test('an empty refreshed month explains why there is no file', async () => {
+    await show([fx.order({ status: 'pending' })]);
+    server.use(http.get(url('/orders/admin/all'), () => HttpResponse.json([])));
     await userEvent.click(screen.getByRole('button', { name: /Ekspor Excel/ }));
-    expect(await screen.findByText(/Tidak ada permintaan modul/)).toBeInTheDocument();
+    expect(await screen.findByText(/Tidak ada modul pada bulan ini/)).toBeInTheDocument();
   });
 });
 

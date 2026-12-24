@@ -57,6 +57,7 @@ export default function AdminOrdersPage() {
   const { user, isLoading } = useAuth();
   const router = useRouter();
   const { showToast } = useToast();
+  const [exporting, setExporting] = useState<string | null>(null);
   const [orders, setOrders] = useState<OrderDTO[]>([]);
   const [loading, setLoading] = useState(true);
   const [confirming, setConfirming] = useState<string | null>(null);
@@ -159,12 +160,19 @@ export default function AdminOrdersPage() {
     }
   }
 
-  async function exportMonth(month: string, rows: OrderDTO[]) {
+  async function exportMonth(month: string) {
+    if (exporting) return;
+    setExporting(month);
     try {
       const { downloadModuleWorkbook } = await import('@/lib/orders/moduleExport');
-      if (!downloadModuleWorkbook(rows, month)) showToast('Tidak ada permintaan modul yang menunggu konfirmasi.', 'error');
+      const fresh = await api.admin.listOrders();
+      setOrders(fresh);
+      const rows = groupOrderMonths(fresh).find(group => group.key === month)?.orders ?? [];
+      if (!downloadModuleWorkbook(rows, month)) showToast('Tidak ada modul pada bulan ini.', 'error');
     } catch (err) {
       showToast((err as Error).message, 'error');
+    } finally {
+      setExporting(null);
     }
   }
 
@@ -255,6 +263,12 @@ export default function AdminOrdersPage() {
         ))}
       </div>
 
+      {kindTab !== 'merch' && visibleOrders.length > 0 && (
+        <p className="mb-4 text-sm text-[var(--text-muted)]">
+          Excel memuat NIM dan status di Rincian mahasiswa. Rekap pusat hanya menghitung modul yang menunggu konfirmasi.
+          Lihat pesanan batal, gagal, ditolak, atau yang telah diproses di lembar Tidak dihitung.
+        </p>
+      )}
       {visibleOrders.length === 0 ? (
         <div className="text-center py-16 text-[var(--text-muted)]">
           {orders.length === 0 ? 'Belum ada pesanan' : 'Tidak ada pesanan pada kategori ini'}
@@ -263,8 +277,8 @@ export default function AdminOrdersPage() {
         groupOrderMonths(visibleOrders).map(month => <section key={month.key} className="mb-6">
           <header className="mb-2 flex flex-wrap items-center justify-between gap-3">
             <h2 className="font-semibold">{month.title} · {month.orders.length} pesanan</h2>
-            {kindTab !== 'merch' && <button type="button" onClick={() => exportMonth(month.key, month.orders)}
-              className="rounded-lg border px-3 py-2 text-sm">Ekspor Excel · Modul menunggu konfirmasi</button>}
+            {kindTab !== 'merch' && <button type="button" disabled={exporting !== null} onClick={() => exportMonth(month.key)}
+              className="rounded-lg border px-3 py-2 text-sm">{exporting === month.key ? 'Mengambil data terbaru…' : 'Ekspor Excel · Modul & NIM'}</button>}
           </header>
         <div className="bg-[var(--surface)] rounded-xl border border-[var(--border)] shadow-sm overflow-x-auto">
           <table className="w-full text-sm">
