@@ -72,9 +72,11 @@ test('one order with three catalogued books and one typed book includes all four
       expect(xml).toContain('>Nomor WA<');
       expect(xml.match(/>\+886900000000</g)).toHaveLength(1);
       expect(xml.match(/>Mahasiswa Uji</g)).toHaveLength(1);
-      for (const col of ['A', 'B', 'C']) expect(xml).toContain(`<mergeCell ref="${col}2:${col}5"/>`);
+      for (const col of ['A', 'B', 'C', 'D', 'E']) expect(xml).toContain(`<mergeCell ref="${col}2:${col}5"/>`);
       expect(xml).toContain('>Menunggu billing<');
-      expect(xml).not.toContain('UT-ABCD');
+      expect(xml.match(/>UT-ABCD</g)).toHaveLength(1);
+      expect(xml).toContain('>Alamat penerima<');
+      expect(xml).toContain('>Kode pesanan<');
       expect(xml).toContain('>NIM<');
       expect(xml.match(/>001234567</g)).toHaveLength(1);
       expect(xml).toContain('r="C2" t="inlineStr"');
@@ -125,7 +127,7 @@ test('contact groups skip rejected lines and keep adjacent orders separate', () 
   expect(xml.match(/>08123456789</g)).toHaveLength(3);
   expect(xml).toContain('ref="A2:A3"');
   expect(xml).toContain('ref="A5:A7"');
-  expect(xml).toContain('count="6"');
+  expect(xml).toContain('count="10"');
   expect(strFromU8(files['xl/_rels/workbook.xml.rels'])).toContain('Target="styles.xml"');
   expect(strFromU8(files['xl/styles.xml'])).toContain('bottom style="medium"');
 });
@@ -150,4 +152,23 @@ test('the selected months alone feed all three sheets, even with reversed endpoi
   expect(orderRange(orders, '', '2026-12').rows).toEqual([orders[2]]);
   expect(orderRange(orders, '2026-12', '2027-01').rows).toEqual(orders.slice(2));
   expect(orderRange([order({ created_at: '2026-11-30T16:00:00Z' })], '2026-12', '').rows).toHaveLength(1);
+});
+
+test('each recipient and order code stay together even for the same student', () => {
+  const common = { status: 'pending' as const, users: { name: 'Ana' }, shipping_city: '中正區台北市',
+    shipping_province: '台北市', shipping_country: 'Taiwan', shipping_postal: '100' };
+  const files = unzipSync(moduleWorkbook([
+    order({ ...common, shipping_name: 'Sari', shipping_address: '羅斯福路 1號 5樓', order_number: 'UT-A',
+      order_items: [orderItem(), orderItem()] }),
+    order({ ...common, shipping_name: 'Ana', shipping_address: 'Test & Road', order_number: 'UT-B' }),
+    order({ ...common, shipping_address: '', order_number: 'UT-C' }),
+  ])!);
+  const xml = strFromU8(files['xl/worksheets/sheet1.xml']);
+  expect(xml).toContain('Sari\n100 台北市中正區 羅斯福路 1號 5樓 Taiwan');
+  expect(xml).toContain('ref="D2:D3"');
+  expect(xml).toContain('ref="E2:E3"');
+  expect(xml).toMatch(/r="E2"[^>]*>.*?>UT-A</);
+  expect(xml).toMatch(/r="D4"[^>]*>.*?Test &amp; Road.*?r="E4".*?>UT-B</);
+  expect(xml).toContain('Alamat belum tersedia');
+  expect(strFromU8(files['xl/worksheets/sheet2.xml'])).not.toMatch(/台北市|Sari|UT-A|UT-B|Alamat penerima/);
 });

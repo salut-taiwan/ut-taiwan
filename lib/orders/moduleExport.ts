@@ -31,12 +31,14 @@ const styles = `<styleSheet xmlns="${sheetNamespace}">
   <cellStyles count="1"><cellStyle name="Normal" xfId="0" builtinId="0"/></cellStyles>
 </styleSheet>`;
 
+const orderColumns = ['A', 'B', 'C', 'D', 'E'];
+
 function worksheet(rows: Cell[][], widths: number[], groupEnds?: Set<number>) {
   const merges: string[] = [];
   let start = 2;
   for (const end of groupEnds ?? []) {
     if (end > start) {
-      for (const col of ['A', 'B', 'C']) merges.push(`<mergeCell ref="${col}${start}:${col}${end}"/>`);
+      for (const col of orderColumns) merges.push(`<mergeCell ref="${col}${start}:${col}${end}"/>`);
     }
     start = end + 1;
   }
@@ -45,7 +47,7 @@ function worksheet(rows: Cell[][], widths: number[], groupEnds?: Set<number>) {
   const data = rows.map((row, i) => {
     const cells = row.map((value, col) => {
       const ref = String.fromCharCode(65 + col) + (i + 1);
-      const contact = groupEnds && i > 0 && col < 3;
+      const contact = groupEnds && i > 0 && col < orderColumns.length;
       const last = groupEnds?.has(i + 1);
       if (contact && i > 1 && !groupEnds?.has(i)) return last ? `<c r="${ref}" s="4"/>` : '';
       const style = !groupEnds ? 0 : i === 0 ? 1 : contact ? 2 : last ? 4 : 3;
@@ -53,7 +55,8 @@ function worksheet(rows: Cell[][], widths: number[], groupEnds?: Set<number>) {
         ? `<c r="${ref}" s="${style}"><v>${value}</v></c>`
         : `<c r="${ref}" t="inlineStr" s="${style}"><is><t xml:space="preserve">${escapeXml(value)}</t></is></c>`;
     }).join('');
-    const height = groupEnds ? ` ht="${i === 0 ? 32 : 36}" customHeight="1"` : '';
+    const single = groupEnds?.has(i + 1) && (i === 1 || groupEnds.has(i));
+    const height = groupEnds ? ` ht="${i === 0 ? 32 : single ? 72 : 36}" customHeight="1"` : '';
     return `<row r="${i + 1}"${height}>${cells}</row>`;
   }).join('');
   return `<worksheet xmlns="${sheetNamespace}"><cols>${cols}</cols><sheetData>${data}</sheetData>${mergeXml}</worksheet>`;
@@ -70,17 +73,34 @@ const paymentLabels = {
   expired: 'Kedaluwarsa', refunded: 'Dana dikembalikan',
 };
 
+function recipientAddress(order: OrderDTO) {
+  const street = order.shipping_address?.trim();
+  if (!street) return 'Alamat belum tersedia';
+  const city = order.shipping_city?.trim() || '';
+  const province = order.shipping_province?.trim() || '';
+  // Checkout stores the district followed by the city, also saved as province.
+  const local = province && city.endsWith(province)
+    ? province + city.slice(0, -province.length)
+    : [province && !city.includes(province) ? province : '', city].filter(Boolean).join(' ');
+  const recipient = order.shipping_name?.trim();
+  return [
+    recipient && recipient !== order.users?.name?.trim() ? recipient : '',
+    [order.shipping_postal?.trim(), local, street, order.shipping_country?.trim()].filter(Boolean).join(' '),
+  ].filter(Boolean).join('\n');
+}
+
 export function moduleWorkbook(orders: OrderDTO[]) {
   const header = ['Nomor pesanan', 'Nama mahasiswa', 'NIM', 'Kode buku', 'Judul buku', 'Jumlah',
     'Status pesanan', 'Status pembayaran', 'Status modul'];
   const widths = [22, 32, 22, 18, 55, 12, 28, 32, 23];
-  const details: Cell[][] = [['Nomor WA', 'Nama mahasiswa', 'NIM', 'Kode buku', 'Judul buku', 'Jumlah',
+  const details: Cell[][] = [['Nomor WA', 'Nama mahasiswa', 'NIM', 'Alamat penerima', 'Kode pesanan', 'Kode buku', 'Judul buku', 'Jumlah',
     'Status pembayaran', 'Status modul']];
   const groupEnds = new Set<number>();
   const excluded: Cell[][] = [header];
   const totals = new Map<string, { code: string; title: string; quantity: number }>();
   for (const order of orders) {
     const before = details.length;
+    const address = recipientAddress(order);
     const payments = order.payments ?? [];
     const awaitingBilling = order.status === 'pending' && payments.every(p => p.status === 'pending');
     const paymentStatus = payments.map(p => paymentLabels[p.status] ?? p.status).join(', ') || 'Belum ada';
@@ -100,7 +120,7 @@ export function moduleWorkbook(orders: OrderDTO[]) {
         continue;
       }
       details.push([order.users?.phone?.trim() || 'Belum diisi', name || 'Belum diisi',
-        order.users?.nim?.trim() || 'Belum diisi', code, item.module_name, item.quantity,
+        order.users?.nim?.trim() || 'Belum diisi', address, order.order_number, code, item.module_name, item.quantity,
         'Menunggu billing', orderLabels.pending]);
       const key = code.toUpperCase();
       const row = totals.get(key) ?? { code, title: item.module_name, quantity: 0 };
@@ -115,7 +135,7 @@ export function moduleWorkbook(orders: OrderDTO[]) {
     summary.push([row.code, row.title, row.quantity]);
   }
   const sheets = [
-    { name: 'Rincian mahasiswa', xml: worksheet(details, [22, 32, 22, 18, 55, 12, 32, 23], groupEnds) },
+    { name: 'Rincian mahasiswa', xml: worksheet(details, [22, 32, 22, 58, 24, 18, 55, 12, 32, 23], groupEnds) },
     { name: 'Rekap pusat', xml: worksheet(summary, [18, 55, 20]) },
     { name: 'Tidak dihitung', xml: worksheet(excluded, widths) },
   ];

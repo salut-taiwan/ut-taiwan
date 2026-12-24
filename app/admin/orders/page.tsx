@@ -300,7 +300,7 @@ export default function AdminOrdersPage() {
       <h2 aria-live="polite" className="mb-2 font-semibold">{caption} · {visibleOrders.length} pesanan</h2>
       {kindTab !== 'merch' && visibleOrders.length > 0 && (
         <p className="mb-4 text-sm text-[var(--text-muted)]">
-          Excel hanya memuat modul dari pesanan yang tampil. WA, NIM, dan status ada di Rincian mahasiswa. Rekap pusat hanya menghitung modul yang menunggu konfirmasi.
+          Excel hanya memuat modul dari pesanan yang tampil. Rincian mahasiswa memuat WA, NIM, alamat penerima, kode pesanan, dan status. Rekap pusat hanya menghitung modul yang menunggu konfirmasi.
           Lihat pesanan batal, gagal, ditolak, atau yang telah diproses di lembar Tidak dihitung.
         </p>
       )}
